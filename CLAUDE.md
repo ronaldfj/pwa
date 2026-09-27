@@ -86,7 +86,8 @@ Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests).
 users/{uid}                    // doc de perfil — se reescribe entero en cada save() (barato)
   {
     theme: 'light'|'dark',
-    goals:   [{ id, name, area, why, hor /*años: 1–10*/, principal }],
+    goals:   [{ id, name, area, why /*se muestra como "Propósito"*/, plan?,
+               hor /*años: 1–10*/, principal }],
     actions: [{ id, name, area, goalId /*null = hábito de vida*/,
                 days? /*[getDay()], 0=dom; ausente = diaria*/ }],
     affirmations: [strings],     // rotan por día del mes

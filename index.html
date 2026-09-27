@@ -56,7 +56,9 @@
   .scale button:hover{border-color:var(--blue);}
   .scale button.picked{background:var(--bluebg); border-color:var(--blue); color:var(--blue); font-weight:700; transform:scale(1.06);}
   .back{background:none; color:var(--muted); font-size:13px; padding:0; margin-bottom:14px; border-radius:0;}
-  input[type=text], input[type=password], input[type=email], select{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
+  textarea{resize:vertical; min-height:72px; line-height:1.5;}
+  .clamp3{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line;}
+  input[type=text], input[type=password], input[type=email], select, textarea{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
     background:var(--card2); color:var(--text); font-family:inherit; font-size:14px; margin-top:6px;}
   label{font-size:12px; color:var(--muted);}
   .kpis{display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-bottom:12px;}
@@ -379,7 +381,7 @@ const META_E={
   calibrando:{nom:'Calibrando',color:'#8B8A86',bg:'#EFEEE9',msg:'Menos de 5 noches registradas en la semana: el sistema aún no diagnostica. Solo sigue registrando.'},
   enmarcha:{nom:'En marcha',color:'#1D9E75',bg:'#E2F2EB',msg:'Tu semana se sostuvo: cumpliste y tus gobernadores están sanos. Causa y efecto operando a tu favor. Si esto dura una semana más, considera subir una acción.'},
   quemandose:{nom:'Quemándose',color:'#D64545',bg:'#F9E2E2',msg:'Tu mundo exterior brilla pero el interior se deteriora — la Ley de Correspondencia dice que eso no se sostiene. Frena: día de recuperación (la racha se conserva), pausa una acción, o revisa la carga.'},
-  aladeriva:{nom:'A la deriva',color:'#C97D0B',bg:'#FAE7C6',msg:'Energía tienes — la dirección se soltó. El cerebro es teleológico: sin objetivo claro no dispara. Relee tu meta principal y su porqué: ¿estas acciones siguen siendo las correctas?'},
+  aladeriva:{nom:'A la deriva',color:'#C97D0B',bg:'#FAE7C6',msg:'Energía tienes — la dirección se soltó. El cerebro es teleológico: sin objetivo claro no dispara. Relee tu meta principal y su propósito: ¿estas acciones siguen siendo las correctas?'},
   apagado:{nom:'Apagado',color:'#1F66C1',bg:'#E4EEF9',msg:'Tanque y rumbo bajos, sin culpa. Mañana: recuperación. Al volver, retoma solo tu acción más pequeña y tu afirmación.'}
 };
 function govColor(v,t){
@@ -509,7 +511,7 @@ function renderOnboarding(){
       '<div class="sub" style="margin-top:4px;">Clara, como si ya tuviera fecha. Será tu meta principal ⭐: la que visualizas cada mañana. Si prefieres explorarla con calma, puedes saltar este paso.</div>'+
       '<label for="gn" style="display:block; margin-top:12px;">Meta</label>'+
       '<input type="text" id="gn" placeholder="Ej. Ponerme en forma">'+
-      '<label for="gw" style="display:block; margin-top:8px;">Tu porqué (opcional)</label>'+
+      '<label for="gw" style="display:block; margin-top:8px;">Tu propósito (opcional)</label>'+
       '<input type="text" id="gw" placeholder="¿Por qué esta meta vale tu tiempo?">'+
       '<label for="ga" style="display:block; margin-top:8px;">Área</label><select id="ga">'+
       Object.keys(AREAS).map(k=>'<option value="'+k+'">'+AREAS[k].nom+'</option>').join('')+
@@ -654,7 +656,8 @@ function renderHoy(){
     const mp=el('<button class="card" style="width:100%; text-align:left; display:block;">'+
       '<div class="secthead" style="margin-bottom:4px;">⭐ Meta principal <span style="color:var(--star); text-transform:none; letter-spacing:0;">· a '+(pg.hor||1)+' '+((pg.hor||1)===1?'año':'años')+(pg.created?' · '+elapsedTxt(pg.created):'')+'</span></div>'+
       '<div style="font-size:14px; line-height:1.4; font-weight:600;">'+esc(pg.name)+'</div>'+
-      (pg.why?'<div class="sub" style="margin-top:4px; font-size:12px;">Porqué: '+esc(pg.why)+'</div>':'')+
+      (pg.why?'<div class="sub" style="margin-top:4px; font-size:12px;">Propósito: '+esc(pg.why)+'</div>':'')+
+      (pg.plan?'<div class="sub clamp3" style="margin-top:4px; font-size:12px;">Plan: '+esc(pg.plan)+'</div>':'')+
       (actsPg.length?
         '<div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:9px; margin-bottom:4px;">'+
         '<span>Avance esta semana</span><span>'+pgDone+' de '+pgTotal+' acciones</span></div>'+
@@ -806,7 +809,7 @@ function renderAM(){
     const c=el('<div class="card"><div class="secthead">Mañana · 3 de 4 · Visualización</div>'+
       '<div class="q" style="text-align:center; margin-top:6px;">Cierra los ojos</div>'+
       '<div class="sub" style="text-align:center;">Ve <b>'+esc(metaTxt)+'</b> ya lograda, con detalle y emoción.'+
-      (pg&&pg.why?'<br>Tu porqué: '+esc(pg.why)+'.':'')+
+      (pg&&pg.why?'<br>Tu propósito: '+esc(pg.why)+'.':'')+
       '<br>Tu subconsciente no distingue lo real de lo vívidamente imaginado.</div>'+
       '<div class="timer" id="tm">0:30</div><div class="bar"><div id="bf" style="width:100%;"></div></div>'+
       '<button class="btn primary" id="n" style="opacity:.5;">Continuar</button>'+
@@ -968,7 +971,10 @@ function openSustituir(){
 function goalFormHTML(g){
   const v=g||{name:'',why:'',area:'personal',hor:1};
   return '<label for="gn">Meta (clara, como si ya tuviera fecha)</label><input type="text" id="gn" placeholder="Visitar Israel con la familia" value="'+esc(v.name)+'">'+
-    '<label for="gw" style="display:block; margin-top:8px;">Mi porqué</label><input type="text" id="gw" placeholder="¿Por qué esta meta vale tu vida?" value="'+esc(v.why||'')+'">'+
+    // El propósito se guarda en `why` (nombre histórico del campo "Mi porqué"),
+    // para no perder lo ya escrito: Meta → Propósito → Plan del Sistema MP3.
+    '<label for="gw" style="display:block; margin-top:8px;">Propósito</label><input type="text" id="gw" placeholder="¿Para qué? ¿Por qué esta meta vale tu vida?" value="'+esc(v.why||'')+'">'+
+    '<label for="gp" style="display:block; margin-top:8px;">Plan</label><textarea id="gp" rows="3" placeholder="¿Cómo la vas a lograr? Los pasos grandes, en pocas líneas.">'+esc(v.plan||'')+'</textarea>'+
     '<label for="ga" style="display:block; margin-top:8px;">Área</label><select id="ga">'+
     Object.keys(AREAS).map(k=>'<option value="'+k+'"'+(k===v.area?' selected':'')+'>'+AREAS[k].nom+'</option>').join('')+
     '</select>'+
@@ -978,6 +984,7 @@ function goalFormHTML(g){
 }
 function readGoalForm(node){
   return { name:node.querySelector('#gn').value.trim(), why:node.querySelector('#gw').value.trim(),
+    plan:node.querySelector('#gp').value.trim(),
     area:node.querySelector('#ga').value, hor:parseInt(node.querySelector('#gh').value) };
 }
 function renderGoalEdit(gl,g){
@@ -1034,7 +1041,8 @@ function renderMetas(){
         '<div class="sub" style="margin-top:2px; font-size:11.5px;">'+
         '<span style="color:var(--star);">a '+(g.hor||1)+' '+((g.hor||1)===1?'año':'años')+'</span>'+
         (g.created?' · desde '+fmtDateShort(g.created)+' ('+elapsedTxt(g.created)+')':'')+
-        (g.why?' · '+esc(g.why):'')+'</div></span>'+
+        (g.why?' · '+esc(g.why):'')+'</div>'+
+        (g.plan?'<div class="sub clamp3" style="margin-top:3px; font-size:11.5px;"><b>Plan:</b> '+esc(g.plan)+'</div>':'')+'</span>'+
         '<span class="atag" style="background:'+A.color+'1c; color:'+A.color+';">'+A.nom+'</span>'+
         '<button class="edit" aria-label="Editar">✎</button>'+
         '<button class="edit" aria-label="Quitar">✕</button>';
