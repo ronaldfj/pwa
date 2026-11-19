@@ -184,7 +184,14 @@ es la única fuente de verdad una vez migrado.
   recuperación, el ritual nocturno cierra **ayer**. El día se fija al abrir el ritual (`openPM`), así
   que cruzar la medianoche a mitad del ritual no lo mueve. Las fechas siguen siendo día local.
 - **"⇄ Sustituir"** en la barra inferior (Ley de Sustitución): overlay con afirmación + un logro aleatorio como evidencia contra el miedo. Cuenta usos en `subs`.
-- **Revisión semanal:** estado + balance por área + avance por meta + usos de Sustituir + reflexión rotativa (REFLEX: perdón, relaciones, 80/20, miedo, amor, dieta mental) + 3 preguntas. Retorno directo con `← Volver`.
+- **Balance de áreas (Hoy, debajo de gobernadores; derivado, nunca almacenado):** rueda de vida de 6 ejes,
+  14 días (`VENTANA_BALANCE`), radio = noches atendidas / noches registradas en que al área le tocaba algo.
+  Área descuidada (`areaDescuidada`): la de más días sin acción cumplida, con ≥3 días y ≥2 noches
+  registradas perdidas; `rec` no cuenta como descuido. Se muestra como espejo ("Familiar: 9 días sin
+  atención"). La pregunta "¿Una acción pequeña hoy?" y la sugerencia del paso 4 de la mañana (la acción del
+  área va primero, sin pasos extra) se apagan con `govEnRiesgo` (regla 1: promedio 7d < 5, caída ≤ −2 o
+  última noche con paz/energía < 5, sin esperar calibración).
+- **Revisión semanal:** estado + balance de las 6 áreas siempre (también las sin acción) + avance por meta + usos de Sustituir + reflexión rotativa (REFLEX: perdón, relaciones, 80/20, miedo, amor, dieta mental) + 3 preguntas. Retorno directo con `← Volver`.
 - Temas claro/oscuro vía `html[data-theme]` y variables CSS. TODO color nuevo
   debe usar variables (--card, --text, --blue, --heat-*, etc.), nunca hex fijo
   en estilos, para no romper el tema oscuro.

@@ -176,6 +176,9 @@
   @keyframes fxbump{0%{transform:scale(1);}40%{transform:scale(1.45);}100%{transform:scale(1);}}
   @keyframes fxglow{0%,100%{opacity:.7;}50%{opacity:1;}}
 
+  .balmsg{font-size:13.5px; line-height:1.45;}
+  .rueda{display:block; width:100%; max-width:320px; margin:4px auto 2px;}
+  .nudge{background:var(--bluebg); color:var(--text); border-radius:10px; padding:9px 11px; font-size:12.5px; line-height:1.45; margin-top:10px;}
   @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
 </style>
 </head>
@@ -545,6 +548,89 @@ function rachaEstado(hoy,s){
   return {t:'', sub:'Qué bueno verte. Un ritual hoy y vuelve a encenderse.'};
 }
 
+/* ===== BALANCE DE ÁREAS ===== */
+// Espejo, no juez: cuánta atención recibió cada una de las 6 áreas. Todo se
+// deriva de logs (nada se almacena). Solo cuentan las noches registradas: un
+// día vacío no castiga el balance (regla 3), y un día de recuperación no
+// cuenta como descuido (regla 2).
+const VENTANA_BALANCE = 14;
+const MIN_DIAS_DESCUIDO = 3;          // desde aquí un área se nombra como la más descuidada
+const MIN_OPORTUNIDADES_DESCUIDO = 2; // noches registradas en que le tocaba y no se hizo
+const MAX_DIAS_ATRAS = 400;           // tope del recorrido hacia atrás
+const ORDEN_AREAS = Object.keys(AREAS);
+function balanceAreas(hoy){
+  const res={};
+  ORDEN_AREAS.forEach(k=>{ const acts=state.actions.filter(a=>a.area===k);
+    res[k]={k, acts, ids:new Set(acts.map(a=>a.id)), toca:0, hechos:0, ultimo:null, dias:0, perdidas:0}; });
+  // Ventana: de las noches registradas en que el área tenía algo, en cuántas se atendió.
+  for(let i=0;i<VENTANA_BALANCE;i++){ const d=addDays(hoy,-i), L=state.logs[d];
+    if(!(L&&L.pm)) continue;
+    const done=L.pm.done||[];
+    ORDEN_AREAS.forEach(k=>{ const r=res[k]; if(!r.acts.length) return;
+      const hecho=done.some(id=>r.ids.has(id));
+      if(hecho||r.acts.some(a=>isScheduled(a,d))){ r.toca++; if(hecho) r.hechos++; } });
+  }
+  // Días desde la última acción cumplida del área. Hoy solo cuenta si ya se
+  // cerró la noche: el día todavía no termina.
+  const start=firstLog();
+  if(start) ORDEN_AREAS.forEach(k=>{ const r=res[k]; if(!r.acts.length) return;
+    for(let i=0, d=hoy; i<MAX_DIAS_ATRAS && d>=start; i++, d=addDays(d,-1)){
+      const L=state.logs[d];
+      if(L&&L.pm&&(L.pm.done||[]).some(id=>r.ids.has(id))){ r.ultimo=d; break; }
+      if(d===hoy&&!(L&&L.pm)) continue;
+      if(!(L&&L.rec)) r.dias++;
+      if(L&&L.pm&&r.acts.some(a=>isScheduled(a,d))) r.perdidas++;
+    } });
+  ORDEN_AREAS.forEach(k=>{ const r=res[k]; r.ratio=r.toca?r.hechos/r.toca:null; });
+  return res;
+}
+// El área con acciones que lleva más días sin atención. Exige oportunidades
+// reales perdidas: si no hubo registros, no se nombra ninguna (la bienvenida
+// de Hoy ya cubre ese caso). Empate: el orden fijo de AREAS.
+function areaDescuidada(b){
+  const c=ORDEN_AREAS.map(k=>b[k]).filter(r=>r.acts.length&&r.dias>=MIN_DIAS_DESCUIDO&&r.perdidas>=MIN_OPORTUNIDADES_DESCUIDO);
+  c.sort((x,y)=>y.dias-x.dias||y.perdidas-x.perdidas);
+  return c[0]||null;
+}
+function descuidoTxt(r){
+  return (r.ultimo===null||r.dias>VENTANA_BALANCE)?'sin atención en los últimos '+VENTANA_BALANCE+' días':r.dias+' días sin atención';
+}
+// Veto de los gobernadores (regla 1) para cualquier sugerencia. Es más
+// conservador que diagnose(): no espera a la calibración, y basta con que la
+// última noche haya quedado bajo el umbral (el cierre dijo "lo mínimo basta").
+function govEnRiesgo(hoy){
+  const w=winStats(hoy,0);
+  if(w.n){
+    if(w.paz<UMBRAL_GOV_RIESGO||w.ener<UMBRAL_GOV_RIESGO) return true;
+    const p=winStats(hoy,7);
+    if(p.n>=MIN_NOCHES_CALIBRACION&&(Math.round((w.paz-p.paz)*10)/10<=UMBRAL_TENDENCIA_RIESGO
+      ||Math.round((w.ener-p.ener)*10)/10<=UMBRAL_TENDENCIA_RIESGO)) return true;
+  }
+  for(let i=0;i<2;i++){ const L=state.logs[addDays(hoy,-i)];
+    if(L&&L.pm) return L.pm.paz<UMBRAL_GOV_RIESGO||L.pm.ener<UMBRAL_GOV_RIESGO; }
+  return false;
+}
+// Rueda de vida: 6 ejes, radio = noches atendidas / noches en que tocaba.
+// Un área sin acciones se dibuja punteada y en gris: visible, sin reproche.
+function ruedaSVG(b,dsc){
+  const W=320,H=196,cx=W/2,cy=H/2,R=66;
+  const pt=(i,f)=>{ const a=(-90+60*i)*Math.PI/180; return [cx+Math.cos(a)*R*f, cy+Math.sin(a)*R*f]; };
+  const poly=f=>ORDEN_AREAS.map((k,i)=>pt(i,f).map(v=>v.toFixed(1)).join(',')).join(' ');
+  let g='<polygon points="'+poly(1)+'" fill="none" stroke="var(--line)"/><polygon points="'+poly(.5)+'" fill="none" stroke="var(--line)"/>';
+  const vals=ORDEN_AREAS.map(k=>b[k].ratio===null?0:Math.max(b[k].ratio,.04));
+  ORDEN_AREAS.forEach((k,i)=>{ const [x,y]=pt(i,1), sin=!b[k].acts.length;
+    g+='<line x1="'+cx+'" y1="'+cy+'" x2="'+x.toFixed(1)+'" y2="'+y.toFixed(1)+'" stroke="var(--line)"'+(sin?' stroke-dasharray="3 3"':'')+'/>'; });
+  g+='<polygon points="'+ORDEN_AREAS.map((k,i)=>pt(i,vals[i]).map(v=>v.toFixed(1)).join(',')).join(' ')+'" fill="var(--blue)" fill-opacity=".16" stroke="var(--blue)" stroke-width="1.5" stroke-linejoin="round"/>';
+  ORDEN_AREAS.forEach((k,i)=>{ const A=AREAS[k], r=b[k], sin=!r.acts.length;
+    if(!sin){ const [x,y]=pt(i,vals[i]); g+='<circle cx="'+x.toFixed(1)+'" cy="'+y.toFixed(1)+'" r="3.2" fill="'+A.color+'"/>'; }
+    const [lx,ly]=pt(i,1.14), anc=Math.abs(lx-cx)<4?'middle':(lx>cx?'start':'end');
+    const dy=i===0?-4:(i===3?12:4), es=dsc&&dsc.k===k;
+    g+='<text x="'+lx.toFixed(1)+'" y="'+(ly+dy).toFixed(1)+'" text-anchor="'+anc+'" font-size="11" font-weight="'+(es?700:600)+'" fill="'+(sin?'var(--muted)':A.color)+'">'+
+      (es?'● ':'')+A.nom+'</text>'; });
+  const alt=ORDEN_AREAS.map(k=>AREAS[k].nom+': '+(b[k].acts.length?(b[k].toca?b[k].hechos+' de '+b[k].toca+' noches':'sin noches registradas'):'sin acción')).join('; ');
+  return '<svg class="rueda" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Rueda de vida, '+VENTANA_BALANCE+' días. '+esc(alt)+'">'+g+'</svg>';
+}
+
 function weekIdx(){ const d=new Date(); const onejan=new Date(d.getFullYear(),0,1);
   return Math.floor((d-onejan)/(7*86400000)) % REFLEX.length; }
 
@@ -835,6 +921,21 @@ function renderHoy(){
     '<button class="govmsg" id="gm" style="background:'+tone.bg+'; color:'+tone.tx+';">'+gtxt+'</button></div>');
   app.appendChild(gov);
   gov.querySelector('#gm').onclick=()=>{view={name:'review'};render();};
+
+  /* 3. Balance de áreas: espejo de la atención, con el área descuidada arriba */
+  const bA=balanceAreas(hoy), dsc=areaDescuidada(bA), vetoB=govEnRiesgo(hoy);
+  const hayNoches=ORDEN_AREAS.some(k=>bA[k].toca);
+  const sinAcc=ORDEN_AREAS.filter(k=>!bA[k].acts.length).map(k=>AREAS[k].nom);
+  const espejo=!hayNoches?'Cierra algunas noches y aquí verás cómo se reparte tu atención.'
+    :dsc?'<b style="color:'+AREAS[dsc.k].color+';">'+AREAS[dsc.k].nom+'</b>: '+descuidoTxt(dsc)+'.'+(vetoB?'':' ¿Una acción pequeña hoy?')
+    :'Tus áreas con acción recibieron atención en los últimos días.';
+  const bal=el('<button class="card balcard" id="bal" style="width:100%; text-align:left; display:block;">'+
+    '<div class="secthead" style="margin-bottom:6px;">Balance de tus áreas · '+VENTANA_BALANCE+' días</div>'+
+    '<div class="balmsg">'+espejo+'</div>'+ruedaSVG(bA,dsc)+
+    (sinAcc.length?'<div class="sub" style="margin:0; font-size:11.5px;">Sin acción asignada: '+sinAcc.join(', ')+'.</div>':'')+
+    '</button>');
+  app.appendChild(bal);
+  bal.querySelector('#bal').onclick=()=>{view={name:'review'};render();};
 
   /* 4. Meta Principal ⭐ */
   if(pg){
@@ -1379,12 +1480,21 @@ function renderAM(){
     }
     const orden=tocan.slice().sort((x,y)=>
       ((y.goalId&&pg2&&y.goalId===pg2.id)?1:0)-((x.goalId&&pg2&&x.goalId===pg2.id)?1:0));
+    // Sugerencia del área descuidada: nunca con un gobernador en riesgo (regla 1).
+    // No agrega pasos: solo ordena primero una acción que ya tocaba hoy.
+    const dscAM=govEnRiesgo(hoy)?null:areaDescuidada(balanceAreas(hoy));
+    const sug=dscAM?orden.find(a=>a.area===dscAM.k):null;
+    if(sug){
+      orden.splice(orden.indexOf(sug),1); orden.unshift(sug);
+      list.appendChild(el('<div class="nudge" id="nudge"><b>'+esc(AREAS[sug.area].nom)+'</b>: '+descuidoTxt(dscAM)+'. Si te hace sentido, tu roca de hoy puede venir de ahí.</div>'));
+    }
     orden.forEach(a=>{
       const A=AREAS[a.area], g=goalById(a.goalId);
       const esP=pg2&&a.goalId===pg2.id;
       const b=document.createElement('button');
       b.className='act';
       if(esP) b.style.borderColor='var(--blue)';
+      if(a===sug){ b.style.borderColor=A.color; b.dataset.sug='1'; }
       b.innerHTML='<span class="cb" style="border-color:var(--blue); color:var(--blue);">🪨</span><span class="aname">'+esc(a.name)+
         (g?'<div class="sub" style="margin-top:2px; font-size:11px;">→ '+esc(g.name)+(esP?' ⭐':'')+'</div>':'')+'</span>'+
         '<span class="atag" style="background:'+A.color+'1c; color:'+A.color+';">'+A.nom+'</span>';
@@ -1814,21 +1924,26 @@ function renderReview(){
     '</div><div class="msgbox">'+esc(m.msg)+'</div></div>');
   app.appendChild(c);
 
-  if(state.actions.length){
+  {
+    // Siempre las 6 áreas: un área sin acción también es un dato (espejo, no juez).
     const per={};
-    state.actions.forEach(a=>{per[a.area]=per[a.area]||{done:0,total:0};});
+    ORDEN_AREAS.forEach(k=>{per[k]={done:0,total:0,n:state.actions.filter(a=>a.area===k).length};});
     for(let i=0;i<7;i++){
       const d=addDays(hoy,-i), L=state.logs[d];
       if(L&&L.pm){ actsOn(d).forEach(a=>{ per[a.area].total++;
         if(L.pm.done&&L.pm.done.includes(a.id)) per[a.area].done++; }); }
     }
-    const bal=el('<div class="card"><div class="secthead">Balance por área · 7 días</div><div id="bl"></div></div>');
+    const dscR=areaDescuidada(balanceAreas(hoy));
+    const bal=el('<div class="card"><div class="secthead">Balance por área · 7 días</div>'+
+      (dscR?'<div class="sub" style="margin:0 0 4px; font-size:12px;"><b style="color:'+AREAS[dscR.k].color+';">'+AREAS[dscR.k].nom+'</b>: '+descuidoTxt(dscR)+'.</div>':'')+
+      '<div id="bl"></div></div>');
     app.appendChild(bal);
     const bl=bal.querySelector('#bl');
-    Object.keys(per).forEach(k=>{
+    ORDEN_AREAS.forEach(k=>{
       const A=AREAS[k], p=per[k], pct=p.total?Math.round(p.done/p.total*100):0;
+      const val=!p.n?'sin acción':(p.total?pct+'%':'—');
       bl.appendChild(el('<div style="margin-top:9px;"><div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">'+
-        '<span style="color:'+A.color+'; font-weight:600;">'+A.nom+'</span><span style="color:var(--muted);">'+pct+'%</span></div>'+
+        '<span style="color:'+(p.n?A.color:'var(--muted)')+'; font-weight:600;">'+A.nom+'</span><span style="color:var(--muted);">'+val+'</span></div>'+
         '<div style="height:5px; background:var(--line); border-radius:3px; overflow:hidden;">'+
         '<div style="width:'+pct+'%; height:100%; background:'+A.color+';"></div></div></div>'));
     });

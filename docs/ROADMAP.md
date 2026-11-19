@@ -1,7 +1,7 @@
 # Fénix · Scorecard y roadmap hacia calidad comercial
 
 > Fecha: 2026-11-18 · Base: `main` @ `17963bd` + cambios sin commitear en `index.html` y `firebase-init.js`.
-> Estado: **Iteraciones 1 y 2 aprobadas. Iteración 3 terminada en la rama `iteracion-3-recompensa`, pendiente de tu OK.**
+> Estado: **Iteraciones 1, 2 y 3 aprobadas. Iteración 4 terminada en la rama `iteracion-4-balance`, pendiente de tu OK.**
 
 ---
 
@@ -212,8 +212,8 @@ iteración 1 porque es un bug de pocas líneas con alto impacto.
 |---|---|---|---|
 | 1 · Blindaje de datos | **Aprobada** | 9: 2→4 · 2: 2→3 | `ed26049` |
 | 2 · Loop diario | **Aprobada** | 1: 3→4 · 7: 3→4 | `d1d63d0` |
-| 3 · Recompensa | **Hecha, pendiente de OK** | 5: 1→4 · 2: 3→4 · 6: 2→3 | ver abajo |
-| 4 · Balance de áreas | Propuesta | 3: 1→4 | — |
+| 3 · Recompensa | Aprobada | 5: 1→4 · 2: 3→4 · 6: 2→3 | `57dcb4f` |
+| 4 · Balance de áreas | **Hecha, pendiente de OK** | 3: 1→4 | ver abajo |
 | 5 · Sistema visual | Propuesta | 6: 2→4 · 7: 4→5 | — |
 | 6 · Revisión y notificaciones | Propuesta | 8: 3→4 · 4: 3→4 | — |
 
@@ -319,3 +319,45 @@ a cualquier elemento con esa clase. Las notas del cierre la usaban sin querer y 
 dibujo es simple y se puede pulir en la iteración 5, de sistema visual.
 
 **Sigue:** iteración 4, balance de áreas.
+
+---
+
+## Iteración 4 · Cierre (2026-11-19)
+
+**Qué cambió**
+
+| Antes | Después |
+|---|---|
+| El balance solo existía dentro de la revisión semanal | Tarjeta "Balance de tus áreas · 14 días" en Hoy, justo debajo de los gobernadores |
+| Un área sin acciones no aparecía nunca | Rueda de vida de 6 ejes en SVG. Un área sin acción se dibuja punteada y en gris, y se nombra sin reproche |
+| Nadie te decía qué área se estaba quedando atrás | Primera línea de la tarjeta: "Espiritual: sin atención en los últimos 14 días. ¿Una acción pequeña hoy?" |
+| El paso 4 de la mañana ordenaba solo por la meta ⭐ | Si el área descuidada tiene una acción que toca hoy, va primero con una sugerencia suave. Sigue siendo un toque |
+| La revisión mostraba solo las áreas con acciones | La revisión muestra siempre las 6 áreas, con el mismo espejo del área descuidada |
+
+**Cómo se calcula (todo derivado de `logs`, sin cambio de modelo ni migración)**
+- **Radio de cada eje:** noches atendidas sobre noches registradas en que al área le tocaba algo. Un día
+  vacío no entra (regla 3).
+- **Área descuidada:** el área con acciones que lleva más días sin una acción cumplida. Necesita al
+  menos 3 días y al menos 2 noches registradas en que le tocaba y no se hizo. Así, una ausencia larga sin
+  registros no acusa a ninguna área. Los días de recuperación no cuentan como descuido (regla 2).
+- **Veto de los gobernadores (regla 1):** nueva función `govEnRiesgo`. Es más conservadora que el
+  diagnóstico: no espera la calibración, y basta con que la última noche haya quedado con paz o energía
+  bajo 5. Con veto, Hoy muestra solo el dato, sin la pregunta, y la mañana no sugiere nada.
+
+**Verificación.** 24 comprobaciones nuevas en Chromium móvil:
+- El área descuidada se lee en el primer pliegue sin scroll.
+- La rueda tiene 6 ejes, y Personal, sin acción, aparece en gris.
+- La sugerencia aparece en la mañana, y elegir otra roca sigue siendo un toque.
+- El veto con paz 3 anoche funciona en Hoy y en la mañana.
+- Si el área descuidada no tiene acción hoy, no se sugiere nada.
+- Con todo atendido, el espejo es positivo.
+- Sin noches en 14 días, no se nombra ningún área.
+- La revisión muestra las 6 áreas.
+- Hay modo oscuro.
+
+Las suites de las iteraciones 1, 2 y 3 siguen en verde. La de la iteración 3 ahora elige la roca por
+nombre, porque la acción sugerida va primero. Sin errores de consola. Service worker subido a `fenix-v6-37`.
+
+**No verificado todavía.** Si en tu historial real el área que se nombra te parece justa.
+
+**Sigue:** iteración 5, sistema visual. Ahí los colores de área pasan a variables CSS.
