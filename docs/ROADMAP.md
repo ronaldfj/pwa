@@ -1,7 +1,7 @@
 # Fénix · Scorecard y roadmap hacia calidad comercial
 
 > Fecha: 2026-11-18 · Base: `main` @ `17963bd` + cambios sin commitear en `index.html` y `firebase-init.js`.
-> Estado: **Fases 1–3 completas. Pendiente de aprobación antes de escribir código (Fase 4).**
+> Estado: **Roadmap aprobado el 2026-11-18. Iteración 1 terminada en la rama `iteracion-1-blindaje`, pendiente de tu OK.**
 
 ---
 
@@ -210,9 +210,46 @@ iteración 1 porque es un bug de pocas líneas con alto impacto.
 
 | Iteración | Estado | Puntajes que suben | Commit |
 |---|---|---|---|
-| 1 · Blindaje de datos | Propuesta | 9: 2→4 · 2: 2→3 | — |
+| 1 · Blindaje de datos | **Hecha, pendiente de OK** | 9: 2→4 · 2: 2→3 | ver abajo |
 | 2 · Loop diario | Propuesta | 1: 3→4 · 7: 3→4 | — |
 | 3 · Recompensa | Propuesta | 5: 1→4 · 2: 3→4 | — |
 | 4 · Balance de áreas | Propuesta | 3: 1→4 | — |
 | 5 · Sistema visual | Propuesta | 6: 2→4 · 7: 4→5 | — |
 | 6 · Revisión y notificaciones | Propuesta | 8: 3→4 · 4: 3→4 | — |
+
+---
+
+## Iteración 1 · Cierre (2026-11-19)
+
+**Qué cambió**
+
+| Antes | Después |
+|---|---|
+| Sin forma de sacar tus datos | Ajustes → Tus datos → "Descargar mi respaldo" (JSON completo, hoja de compartir en iPhone) |
+| Sin importación | Importar con validación, vista previa y fusión que nunca borra ni pisa lo existente |
+| Sin copias | Copia local diaria y antes de importar, borrar o migrar; últimas 7; restaurables |
+| "Borrar todo" con un `confirm()` | Exige respaldo descargado y escribir BORRAR; la copia previa permite deshacer |
+| D3: perfil vacío podía pisar el real | Se confirma con el servidor; si no se puede, error claro y cero escrituras |
+| Migraciones sueltas sin versión | `schemaVersion: 1`, migraciones versionadas e idempotentes, copia previa |
+| 🔥 0 cada mañana | La racha de ayer se mantiene "en juego" hasta que termina el día |
+| `boot()` pintaba login antes del auth | Se queda en "Cargando…" hasta que dispara `onAuthStateChanged` |
+
+**Verificación.** 37 comprobaciones automáticas en Chromium móvil (390×844) contra una copia con
+`firebase-init.js` simulado, todas en verde: migración, racha, export, reimportación idempotente,
+fusión con día inválido, sexta acción y segunda ⭐, archivos ajenos o de versión futura, borrado
+protegido, restauración desde la copia "antes de borrar", D3 y cuenta nueva. Sin errores de consola.
+Service worker subido a `fenix-v6-34`.
+
+**No verificado todavía**
+
+- **D3 con el SDK real.** La lógica de `cloud.attach()` se revisó a mano, pero el emulador de Firestore
+  necesita Java 21 y la máquina solo tiene Java 8. Hay que probarlo con el emulador o en el iPhone:
+  cerrar sesión, activar modo avión con señal mínima y volver a entrar.
+- **Hoja de compartir en el iPhone anclado.** Probar que "Descargar mi respaldo" ofrece Guardar en Archivos.
+- **Tus datos reales.** La migración a v1 corre sobre tu perfil al primer arranque. Guarda copia local antes,
+  pero conviene descargar un respaldo apenas despliegues.
+
+**Pendiente fuera del código.** Activar PITR de Firestore en la consola (decisión tuya).
+D4, la escritura de último en ganar entre dispositivos, sigue abierto y queda para una iteración posterior.
+
+**Sigue:** iteración 2, loop diario.

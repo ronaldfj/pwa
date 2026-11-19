@@ -77,6 +77,9 @@ Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests).
   (subir acción solo tras 14 días) · Quemándose→frenar (recuperación/reducir/
   revisar meta) · A la deriva→volver al porqué · Apagado→mínimo y recuperación.
 - La racha cuenta si el día tiene `am` O `pm` (`rec` congela; vacío corta).
+  **Hoy todavía vacío no corta**: el día no ha terminado, así que `streak(hoy)`
+  arranca desde ayer si hoy no tiene registro (si no, cada mañana se veía 0).
+  (Pendiente replicar en `fenix_logic`.)
 - Fechas: SIEMPRE día local del usuario, clave `yyyy-MM-dd` (`todayStr`).
   Nunca usar UTC/timestamps para el "día".
 
@@ -85,6 +88,7 @@ Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests).
 ```
 users/{uid}                    // doc de perfil — se reescribe entero en cada save() (barato)
   {
+    schemaVersion: 1,            // ver "Esquema y migraciones"
     theme: 'light'|'dark',
     goals:   [{ id, name, area, why /*se muestra como "Propósito"*/, plan?,
                hor /*años: 1–10*/, principal }],
@@ -111,12 +115,39 @@ tanto el límite de 1 MiB/doc de Firestore como resubir el historial
 completo en cada mutación nocturna; ver el detalle de esta decisión en
 `firebase-init.js`.
 
-**Invariante importante:** todas las mutaciones de `state.logs` en esta
-app tocan únicamente el día de hoy (ritual AM/PM, recuperación) — nunca
+**Invariante importante:** todas las mutaciones de `state.logs` hechas por
+`save()` tocan únicamente el día de hoy (ritual AM/PM, recuperación) — nunca
 un día pasado. `save()` explota esto para solo escribir el bucket del mes
-actual. Si se agrega edición retroactiva de días pasados, `save()` y
-`cloud.saveCurrentMonthBucket` deben ampliarse para aceptar qué meses
-cambiaron.
+actual. **Única excepción:** importar un respaldo (`cloud.importMerge`), que
+escribe días pasados con `mergeFields` por día y solo días que no existían.
+Cualquier otra edición retroactiva debe pasar por una vía equivalente, no por
+`save()`.
+
+**Cuenta nueva solo si el servidor lo confirma.** `cloud.attach()` no acepta
+un "perfil no existe" ni un historial vacío que vengan de la caché local:
+los confirma con `getDocFromServer`/`getDocsFromServer`, y si no puede,
+falla y la app muestra un error sin escribir nada. Sin esto, entrar con red
+mala tras cerrar sesión (que borra la caché) guardaba un perfil vacío que
+pisaba el real al reconectar.
+
+### Esquema y migraciones
+- `SCHEMA_VERSION` y `MIGRACIONES` en index.html. Cada migración lleva el
+  perfil de N-1 a N y debe ser idempotente. `load()` corre `migrateProfile()`.
+- Antes de migrar se guarda una copia local ("antes de migrar a vN").
+- Todo cambio al modelo de datos sube `SCHEMA_VERSION` y agrega su migración.
+
+### Respaldo y copias locales (pantalla Ajustes → Tus datos)
+- **Exportar:** JSON `{app:'fenix', formato:1, schemaVersion, exportadoEn,
+  perfil, logs:{yyyy-MM:{días}}}`. En la PWA anclada de iPhone se usa la hoja
+  de compartir (Guardar en Archivos).
+- **Importar:** valida tipos y rangos de todo el archivo, muestra vista previa
+  y **fusiona**: lo existente siempre gana; solo se agregan metas, acciones,
+  logros y días que faltan. Respeta máximo 5 acciones y una sola ⭐.
+- **Copias locales:** IndexedDB propia (`fenix-backups`), una al día y antes
+  de importar, borrar o migrar; se guardan las últimas 7 por cuenta y se
+  borran al cerrar sesión (privacidad en dispositivo compartido).
+- **Borrar todo** exige descargar el respaldo y escribir BORRAR; antes guarda
+  una copia local, que permite restaurar hasta cerrar sesión.
 
 Áreas fijas (Sistema MP3 del dueño): espiritual, familiar, fisica,
 financiera, profesional, personal — con sus colores en `AREAS`.
@@ -129,7 +160,7 @@ es la única fuente de verdad una vez migrado.
 ## Estructura de la app (SPA en index.html)
 
 - Navegación inferior: **Hoy** (Dashboard unificado) · **Ajustes** (se oculta en rituales).
-- Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), ajustes, am (ritual mañana), pm (ritual noche), metas, acts, logros, review. Router simple en `render()`.
+- Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), ajustes, am (ritual mañana), pm (ritual noche), metas, acts, logros, review, datos (respaldo, importar, copias locales, borrado). Router simple en `render()`.
 - **Pantalla principal (Hoy):** Dashboard unificado con pulso (racha/récord/cumplimiento), medidores de gobernadores, accesos a rituales, meta principal ⭐, roca 🪨, acciones diarias y mapa de constancia (heatmap 4 semanas + enlace a revisión semanal).
 - **Ritual mañana (4 pasos con barra de progreso):** Responsabilidad → Afirmación (Creencia) → Visualización 30s de la meta ⭐ → Elegir roca 🪨 (Pareto 80/20 + Expectativa).
 - **Ritual noche (4 pasos con barra de progreso):** Acciones cumplidas → Gratitud x3 (Atracción con placeholders orientativos) → Paz mental (con feedback táctil) → Energía (con feedback táctil).

@@ -12,7 +12,7 @@ import {
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-auth.js";
 import {
   initializeFirestore, persistentLocalCache, persistentMultipleTabManager,
-  doc, getDoc, setDoc, collection, getDocs, onSnapshot,
+  doc, getDoc, setDoc, collection, getDocs, onSnapshot, getDocFromServer, getDocsFromServer,
   runTransaction, writeBatch, serverTimestamp, terminate, clearIndexedDbPersistence
 } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
 
@@ -112,6 +112,10 @@ export async function signOutUser(){
   catch(e){ console.warn('No se pudo limpiar la caché local de Firestore', e); }
   try{ await terminate(db); }
   catch(e){ console.warn('No se pudo cerrar la conexión de Firestore', e); }
+  // Las copias locales también contienen datos de la cuenta: mismo criterio
+  // de privacidad que la caché de Firestore en un dispositivo compartido.
+  try{ await backups.clearAll(); }
+  catch(e){ console.warn('No se pudieron borrar las copias locales', e); }
   location.reload();
 }
 
@@ -145,26 +149,62 @@ export const cloud = {
     // reporta al segundo callback (error). Sin manejarlo explícitamente, un
     // permission-denied dejaba a cloud.attach() esperando para siempre y la
     // app se quedaba trabada en "Cargando…" sin mostrar nada.
+    // Un primer snapshot "no existe" que viene de la caché local NO prueba que
+    // la cuenta sea nueva: tras cerrar sesión la caché se borra, y con red mala
+    // el SDK responde desde una caché vacía. Si load() lo tomara como cuenta
+    // nueva, guardaría metas/acciones/logros vacíos que al reconectar pisarían
+    // el perfil real (riesgo D3 de docs/ROADMAP.md). Por eso se confirma con el
+    // servidor; si no se puede, attach() falla y la app no escribe nada.
+    let ready = false;
+    const notify = () => { if(ready && this._onRemoteChange) this._onRemoteChange(); };
     this._unsubProfile = onSnapshot(profileRef,
       snap => {
+        if(profileFirst){
+          profileFirst = false;
+          if(!snap.exists() && snap.metadata.fromCache){
+            getDocFromServer(profileRef)
+              .then(s => { this.profile = s.exists() ? s.data() : null; resolveProfile(); })
+              .catch(e => { e.source = 'perfil-sin-confirmar'; rejectProfile(e); });
+            return;
+          }
+          this.profile = snap.exists() ? snap.data() : null;
+          resolveProfile();
+          return;
+        }
         this.profile = snap.exists() ? snap.data() : null;
-        if(profileFirst){ profileFirst = false; resolveProfile(); }
-        else if(!snap.metadata.hasPendingWrites && this._onRemoteChange) this._onRemoteChange();
+        if(!snap.metadata.hasPendingWrites) notify();
       },
       err => { if(profileFirst){ profileFirst = false; err.source = 'perfil'; rejectProfile(err); } }
     );
     this._unsubLogs = onSnapshot(logsRef,
       snap => {
+        if(logsFirst){
+          logsFirst = false;
+          // Mismo criterio que el perfil: un historial vacío desde caché puede
+          // ser solo una caché recién borrada. Sin confirmarlo, completar el
+          // ritual de hoy reemplazaría el día del servidor (p. ej. el ritual AM
+          // hecho en otro dispositivo).
+          if(snap.empty && snap.metadata.fromCache){
+            getDocsFromServer(logsRef)
+              .then(qs => { qs.forEach(d => { this.logBuckets[d.id] = d.data(); }); resolveLogs(); })
+              .catch(e => { e.source = 'logs-sin-confirmar'; rejectLogs(e); });
+            return;
+          }
+          snap.docChanges().forEach(ch => { if(ch.type !== 'removed') this.logBuckets[ch.doc.id] = ch.doc.data(); });
+          resolveLogs();
+          return;
+        }
         snap.docChanges().forEach(ch => {
           if(ch.type === 'removed') delete this.logBuckets[ch.doc.id];
           else this.logBuckets[ch.doc.id] = ch.doc.data();
         });
-        if(logsFirst){ logsFirst = false; resolveLogs(); }
-        else if(!snap.metadata.hasPendingWrites && this._onRemoteChange) this._onRemoteChange();
+        if(!snap.metadata.hasPendingWrites) notify();
       },
       err => { if(logsFirst){ logsFirst = false; err.source = 'logs'; rejectLogs(err); } }
     );
     await Promise.all([profileReady, logsReady]);
+    // Hasta aquí load() no ha armado state: avisar antes pintaría a medias.
+    ready = true;
   },
 
   detach(){
@@ -206,6 +246,83 @@ export const cloud = {
     logsSnap.forEach(d => batch.delete(d.ref));
     batch.delete(doc(db, 'users', uid));
     await batch.commit();
+  },
+
+  // Única excepción al invariante "solo se escribe el día de hoy": importar
+  // un respaldo agrega días pasados. Recibe solo días que NO existían (la
+  // fusión la decide index.html) y los escribe con mergeFields por día, para
+  // no tocar ningún otro día del mes. Lotes de 400 (límite de Firestore: 500).
+  async importMerge(profileFields, newDays){
+    if(!this.uid) return;
+    const clean = {};
+    Object.keys(profileFields).forEach(k => { if(profileFields[k] !== undefined) clean[k] = profileFields[k]; });
+    const byMonth = {};
+    Object.keys(newDays).forEach(day => {
+      const m = day.slice(0, 7);
+      (byMonth[m] = byMonth[m] || {})[day] = newDays[day];
+    });
+    const ops = [b => b.set(doc(db, 'users', this.uid), clean, { merge: true })];
+    Object.keys(byMonth).forEach(m => {
+      ops.push(b => b.set(doc(db, 'users', this.uid, 'logs', m), byMonth[m], { mergeFields: Object.keys(byMonth[m]) }));
+    });
+    for(let i = 0; i < ops.length; i += 400){
+      const batch = writeBatch(db);
+      ops.slice(i, i + 400).forEach(op => op(batch));
+      await batch.commit();
+    }
+  }
+};
+
+/* ===== Copias locales (IndexedDB propia, independiente de Firestore) =====
+   Red de seguridad ante una importación equivocada, un borrado o una
+   migración con error. Se guardan las últimas BACKUP_KEEP por cuenta y se
+   borran al cerrar sesión (privacidad en dispositivo compartido). No
+   sustituyen al respaldo descargado: si iOS purga el almacenamiento del
+   sitio, se pierden junto con todo lo demás. */
+const BACKUP_DB = 'fenix-backups', BACKUP_STORE = 'snapshots', BACKUP_KEEP = 7;
+function backupDb(){
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open(BACKUP_DB, 1);
+    req.onupgradeneeded = () => {
+      const st = req.result.createObjectStore(BACKUP_STORE, { keyPath: 'id' });
+      st.createIndex('uid', 'uid');
+    };
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+function idbDone(tx){ return new Promise((res, rej) => { tx.oncomplete = res; tx.onerror = () => rej(tx.error); tx.onabort = () => rej(tx.error); }); }
+export const backups = {
+  // day: día local yyyy-MM-dd (lo calcula index.html con todayStr; aquí no se maneja fecha).
+  async save(uid, day, reason, data){
+    const dbi = await backupDb();
+    try{
+      const all = await this._byUid(dbi, uid);
+      const tx = dbi.transaction(BACKUP_STORE, 'readwrite');
+      const st = tx.objectStore(BACKUP_STORE);
+      st.put({ id: uid + '|' + Date.now(), uid, day, at: new Date().toISOString(), reason, data });
+      all.sort((a, b) => b.at.localeCompare(a.at)).slice(BACKUP_KEEP - 1).forEach(b => st.delete(b.id));
+      await idbDone(tx);
+    } finally { dbi.close(); }
+  },
+  // Más reciente primero.
+  async list(uid){
+    const dbi = await backupDb();
+    try{ return (await this._byUid(dbi, uid)).sort((a, b) => b.at.localeCompare(a.at)); }
+    finally { dbi.close(); }
+  },
+  _byUid(dbi, uid){
+    return new Promise((resolve, reject) => {
+      const req = dbi.transaction(BACKUP_STORE).objectStore(BACKUP_STORE).index('uid').getAll(uid);
+      req.onsuccess = () => resolve(req.result || []);
+      req.onerror = () => reject(req.error);
+    });
+  },
+  clearAll(){
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.deleteDatabase(BACKUP_DB);
+      req.onsuccess = () => resolve(); req.onerror = () => reject(req.error); req.onblocked = () => resolve();
+    });
   }
 };
 
