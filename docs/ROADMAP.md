@@ -1,0 +1,218 @@
+# Fénix · Scorecard y roadmap hacia calidad comercial
+
+> Fecha: 2026-11-18 · Base: `main` @ `17963bd` + cambios sin commitear en `index.html` y `firebase-init.js`.
+> Estado: **Fases 1–3 completas. Pendiente de aprobación antes de escribir código (Fase 4).**
+
+---
+
+## Fase 1 · Cómo funciona hoy
+
+**Método de descubrimiento.** Lectura completa de `index.html` (1.373 líneas), `firebase-init.js`, `sw.js`,
+`firestore.rules`, `firebase.json` y `manifest.webmanifest`. Recorrido real de la UI en Chromium headless
+(viewport 390×844, táctil) usando una copia en un directorio temporal con `firebase-init.js` simulado y
+40 días de historial ficticio. **No se tocó Firebase de producción ni se creó ninguna cuenta.**
+Cero errores de consola en todo el recorrido.
+
+1. **Stack.** Vanilla JS sin build. `index.html` contiene CSS, motor, router y todas las vistas.
+   `firebase-init.js` encapsula Auth y Firestore (SDK 12.19.0 vía CDN). Firebase Hosting.
+2. **Modelo de datos.** `users/{uid}` (perfil: metas, acciones, afirmaciones, logros, `subs`, tema) y
+   `users/{uid}/logs/{yyyy-MM}` (un doc por mes con mapa de días `am`/`pm`/`rec`). Reglas por `uid` correctas.
+3. **Áreas.** 6 fijas: espiritual, familiar, física, financiera, profesional, personal (`AREAS`).
+4. **Persistencia.** Firestore con caché offline en IndexedDB (`persistentLocalCache`). `localStorage['fenix-v2']`
+   es solo origen de una migración única y nunca se borra.
+5. **Service worker.** Network-first para el HTML, cache-first para shell y SDK. Versión manual (`fenix-v6-33`).
+   No intercepta Firestore ni Auth. Correcto y conservador.
+6. **Manifest.** Mínimo: sin `id`, `description`, `screenshots` ni `shortcuts`. El ícono 512 declara
+   `"any maskable"` a la vez, lo que suele recortar mal en Android.
+7. **Primer uso.** Login → bienvenida (texto largo) → primera meta → elegir 1–5 acciones sugeridas → "Todo listo".
+8. **Ritual de mañana.** 5 taps: abrir, "Lo acepto", "Hecho", visualización con temporizador de 30 s
+   (el botón funciona aunque se vea deshabilitado), elegir roca. Cierra con un toast.
+9. **Ritual de noche.** 8 taps con 3 acciones, más escribir hasta 3 gratitudes. Paz y energía avanzan solas
+   al tocar el número. Cierra con un toast que queda tapado por el botón flotante.
+10. **Hoy.** Racha/récord/cumplimiento, medidores de gobernadores, botones de ritual, meta ⭐, roca,
+    acciones, heatmap de 4 semanas y enlace a revisión. Es largo: el primer pliegue no responde "¿qué hago ahora?"
+    con un solo botón dominante.
+11. **Metas y acciones** viven dentro de Ajustes, a 2 taps de Hoy. Logros también.
+12. **Revisión semanal** se abre a demanda. Muestra el estado, balance **solo de las áreas con acciones**,
+    avance por meta, gratitud con fechas crudas `2026-11-17`, reflexión y 3 preguntas sin campo de respuesta.
+13. **Tests.** No hay en este repo. El paquete `fenix_logic` (Dart) que cita CLAUDE.md no está aquí ni en
+    `~/proyectos`.
+
+### Hallazgos de comportamiento (confirmados en el recorrido)
+
+- **La racha marca 0 cada mañana.** `streak(hoy)` cuenta el día de hoy, aún vacío, y lo trata como corte.
+  Con 7 días seguidos registrados, Hoy muestra 🔥 0 hasta completar un ritual. Es el peor mensaje posible
+  al abrir la app y contradice la regla 9 (cero culpa).
+- **El área descuidada es invisible.** Un área sin acciones no aparece en el balance, así que nunca se ve
+  que está a 0.
+- **"Parcial" y "vacío" casi no se distinguen** en el heatmap claro. El color de día malo no está en la leyenda.
+- **Modo oscuro:** el botón primario queda azul claro con texto blanco, con bajo contraste.
+- **Toques pequeños:** "← Volver" (16 px de alto), ✎ y ✕ en metas (~18 px) y la ⭐ (29 px) están bajo el mínimo de 44 px.
+- **El botón flotante "Sustituir" tapa** la lista de acciones y el toast de cierre.
+
+### Riesgo de pérdida de datos (lo más importante)
+
+| # | Riesgo | Severidad | Evidencia |
+|---|---|---|---|
+| D1 | **No existe export ni backup.** Si algo sale mal, no hay copia fuera de Firestore. No se pudo verificar desde aquí si el proyecto tiene PITR o exportaciones programadas activas. | Alta | No hay función de export en ningún archivo |
+| D2 | **"Borrar todos mis datos" es un solo `confirm()`** y borra perfil y todos los meses sin copia previa. | Alta | `renderAjustes`, botón al final de Ajustes |
+| D3 | **Falsa "cuenta nueva" sin red.** `load()` decide cuenta nueva si el primer snapshot del perfil no existe. Tras cerrar sesión, la caché local se borra. Si luego entras con red mala, el primer snapshot puede venir de una caché vacía. Entonces `save()` escribe `goals:[]`, `actions:[]` y `logros:[]` con merge, y al reconectar **pisa tu perfil real**. Los logs mensuales no se tocan. *Plausible, hay que confirmarlo con el emulador.* | Alta | `load()` en `index.html`, `attach()` en `firebase-init.js` |
+| D4 | **El perfil se reescribe entero en cada guardado.** Si dos dispositivos editan metas, acciones o logros con estado desfasado, el último en escribir borra lo del otro. | Media | `save()` envía todos los arreglos del perfil |
+| D5 | **Migraciones silenciosas sin versión.** `load()` normaliza `hor`, `goalId` y afirmaciones y guarda, sin `schemaVersion` ni copia previa. | Media | `load()` |
+| D6 | **Ritual nocturno después de medianoche** se guarda en el día nuevo y deja el anterior vacío. Eso corta la racha. | Baja | `renderPM` recalcula `todayStr()` en cada paso |
+| D7 | **Dos métodos de login con el mismo correo** pueden crear dos cuentas. Se percibe como "perdí mi historial". | Baja | Ya mitigado con mensaje de error |
+
+### Deuda técnica
+
+- Un solo archivo de 1.373 líneas con HTML en strings y `innerHTML` (bien escapado con `esc()`).
+- Colores hex fijos en estilos inline y en `META_E`/`govColor`, contra la regla de usar variables CSS.
+- Versión de caché manual en `sw.js`: fácil de olvidar, y entonces el iPhone queda con versión vieja.
+- Sin tests del motor en este repo.
+- **Cambios sin commitear:** cola de guardado (`saveQueue`), `ensureViewState` y reorden de `signOutUser`
+  son mejoras. Pero el nuevo `render()` en `boot()` pinta login antes de que dispare `onAuthStateChanged`.
+  Eso contradice CLAUDE.md, que prohíbe pintar login o dashboard antes de tiempo. Hay que corregirlo antes del commit de checkpoint.
+
+---
+
+## Fase 2 · Scorecard
+
+Comparado contra Duolingo, Finch, Habitica, Streaks y Headspace. 5 = nivel comercial.
+
+| # | Dimensión | Pts | Evidencia | Brecha frente a nivel comercial |
+|---|---|---|---|---|
+| 1 | Loop diario | **3** | Mañana: 5 taps. Noche: 8 taps más texto. Ambos caben en menos de 2 min. | Hoy no tiene una sola acción dominante. El cierre es un toast de 2 s. Duolingo y Finch cierran con una pantalla de recompensa. |
+| 2 | Rachas y constancia | **2** | Racha calculada, récord y recuperación que congela. Heatmap de 4 semanas. | **Muestra 0 cada mañana.** Sin hitos celebrados (7, 30, 100). Sin estado "racha en juego hoy". |
+| 3 | Balance de 6 áreas | **1** | Barras por área solo dentro de la revisión, y solo para áreas con acciones. | Sin rueda de vida. Sin "área más descuidada". Sin nudge. |
+| 4 | Metas | **3** | Cadena meta → acción → roca → noche bien modelada. Avance semanal de la ⭐ en Hoy. | Las metas viven en Ajustes. No hay progreso acumulado ni "próximo paso" del Plan. |
+| 5 | Feedback y delight | **1** | Escala con `scale(1.06)`, toasts. | Sin animaciones, hápticos, sonido ni celebración. Estados vacíos solo con texto. |
+| 6 | Identidad visual | **2** | Tokens de color, tipografía Inter, buen modo oscuro en general. Ícono propio del fénix. | Se ve como template de tarjetas. Emojis como íconos. El fénix no aparece en la app. |
+| 7 | Usabilidad móvil | **3** | Max-width 430, navegación inferior, modo oscuro completo. | Varios toques bajo 44 px. El botón flotante tapa contenido. Contraste bajo del primario en oscuro. Falta probar safe-area del iPhone. |
+| 8 | Calidad PWA | **3** | Instalable, offline real (shell + caché de Firestore), headers de seguridad. | Sin push. Manifest mínimo. Bump de caché manual. Lighthouse no medido aquí. |
+| 9 | Confiabilidad de datos | **2** | Firestore multi-dispositivo, reglas por `uid`, migración transaccional desde localStorage. | Sin export/import ni backup. Riesgos D2 y D3. Sin `schemaVersion`. |
+
+**Promedio: 2,2 / 5.** El método está bien codificado. Lo que falta es blindaje, recompensa y balance visible.
+
+### Top 5 de cambios por impacto/esfuerzo
+
+1. **Racha que no "se cae" en la mañana** (S). Hoy cuenta solo si ya tiene registro. Si no, se muestra
+   "racha 7 · en juego hoy". Arregla el peor mensaje del día con un cambio de pocas líneas en `streak()`.
+2. **Export JSON + backup antes de borrar** (S). Botón en Ajustes y descarga obligatoria antes de "Borrar todo".
+3. **Arreglar D3, la falsa cuenta nueva** (S). No tratar como cuenta nueva un snapshot `fromCache` vacío.
+   Esperar al servidor o no escribir nada.
+4. **Pantalla de cierre del ritual** (M). Fénix, racha +1, "mañana/noche ✓" y háptico donde exista.
+   Sustituye el toast.
+5. **Rueda de 6 áreas en Hoy con el área más descuidada** (M). Muestra las 6 áreas siempre, incluidas las
+   que no tienen acciones.
+
+---
+
+## Fase 3 · Roadmap de iteraciones
+
+El orden sugerido se mantiene. La evidencia solo cambia una cosa: el arreglo de la racha se mueve a la
+iteración 1 porque es un bug de pocas líneas con alto impacto.
+
+### Tensiones con las reglas de CLAUDE.md (decisiones tuyas)
+
+- **"Días de gracia" o "llama de reserva" automática** choca con la regla 3: un día vacío corta la racha.
+  Propuesta compatible: la racha no cae hasta que termina el día. Si un día queda vacío, al volver se ofrece
+  marcarlo como recuperación retroactiva, como máximo 1 por semana. Esto rompe el invariante de "solo se
+  escribe hoy", así que requiere ampliar `save()`.
+- **XP y niveles** chocan con "no gamificación de intensidad". Propuesta compatible: el fénix evoluciona por
+  **rituales completados y días de recuperación**, nunca por número de acciones. Sin rankings.
+- **"Quitar lo que no alimenta el loop"**: Logros y Sustituir son parte del método. Propongo moverlos de
+  lugar, no eliminarlos.
+
+### Iteración 1 · Blindaje de datos y racha justa — S · riesgo bajo
+
+- **Export JSON** de perfil y todos los meses, con `schemaVersion` y fecha. Vive en `firebase-init.js`, con botón en Ajustes.
+- **Import JSON** con vista previa y modo "fusionar" (nunca reemplazar a ciegas). Se hace backup automático antes de importar.
+- **Backup automático local**: copia JSON en IndexedDB propia una vez al día, con las últimas 7 copias.
+- **"Borrar todo"** exige descargar el export antes y escribir "BORRAR".
+- **Arreglo D3**: `attach()` expone `fromCache`. `load()` no siembra ni guarda si el perfil vacío viene de caché.
+- **Campo `schemaVersion: 1`** en el perfil. Las migraciones de `load()` pasan a una función versionada.
+- **Racha**: `streak()` no corta por el día de hoy si aún está vacío.
+- Corregir el `render()` prematuro en `boot()` del cambio pendiente.
+- **Recomendado, en la consola de Firebase**: activar PITR de 7 días en Firestore. Es barato en Blaze. Lo decides tú.
+- **Terminado cuando:** el export de una cuenta de prueba reimporta idéntico. La racha no baja a 0 en la mañana.
+  El escenario D3, reproducido en el emulador de Firestore, no pisa datos.
+
+### Iteración 2 · Loop diario — M · riesgo bajo
+
+- **Hoy con un solo CTA dominante** según la hora y el estado: "Ritual de mañana", "Ritual de noche" o "Día cerrado ✓".
+  El resto baja de jerarquía.
+- **Racha visible con estado** "en juego hoy" o "asegurada". La recuperación sigue explicada como congelamiento.
+- **Ritual nocturno compacto**: gratitud en un paso con un campo obligatorio y dos opcionales. Paz y energía en
+  una sola pantalla con dos escalas. Las anclas no cambian. Pasa de 8 a unos 6 taps sin perder datos.
+- **Manejo de medianoche**: si el ritual nocturno empezó antes de las 00:00 o se abre antes de las 4:00,
+  se registra en el día anterior.
+- Toques de al menos 44 px. El botón flotante no tapa contenido.
+- **Terminado cuando:** con cronómetro en iPhone, mañana y noche toman menos de 2 min cada uno, y el CTA es
+  lo primero que se lee en Hoy.
+
+### Iteración 3 · Recompensa — M · riesgo medio (diseño)
+
+- **Pantalla de cierre** del ritual: animación corta en CSS, racha +1, frase del método. Vibración con
+  `navigator.vibrate` en Android. iOS no la soporta, así que ahí se usa el feedback visual.
+- **Hitos de racha** a los 3, 7, 14, 30, 60 y 100 días, con celebración una sola vez y registro en Logros.
+- **Fénix evolutivo original en SVG inline**: huevo → cría → joven → fénix en llamas, según rituales de los
+  últimos 30 días. Se "apaga" a brasa si no hay registros, y vuelve a encenderse al primer ritual con
+  mensaje de bienvenida. El estado se deriva de `logs` y nunca se almacena, igual que la racha.
+- Respeta `prefers-reduced-motion`.
+- **Terminado cuando:** cada cierre de ritual muestra recompensa. El fénix se ve en Hoy. No aparece ningún
+  texto de culpa al volver tras días vacíos.
+
+### Iteración 4 · Balance de áreas — M · riesgo bajo
+
+- **Rueda de vida** de 6 ejes en SVG inline en Hoy, con atención de los últimos 14 días por área.
+- **Área más descuidada**: la que lleva más días sin una acción cumplida. Se muestra como espejo, no juez.
+  "Familiar: 9 días sin atención. ¿Una acción pequeña?"
+- **Nudge** en el paso 4 de la mañana: sugerir como roca una acción del área descuidada, si existe.
+  Si los gobernadores están en riesgo, no se sugiere nada (regla 1).
+- La revisión muestra siempre las 6 áreas.
+- **Terminado cuando:** en Hoy se identifica el área descuidada en menos de 3 s, y el nudge respeta el veto
+  de los gobernadores.
+
+### Iteración 5 · Sistema visual — M · riesgo medio (regresiones visuales)
+
+- **Tokens completos**: espaciado, radios, tipografía y colores de área como variables CSS, con variante oscura.
+  Se eliminan los hex inline de `META_E`, `govColor` y los atags.
+- **Componentes consistentes**: tarjeta, botón, chip, fila y barra. Íconos SVG propios en lugar de emojis en la navegación.
+- **Identidad Fénix**: paleta cálida de brasa a llama para acentos de racha, el fénix como protagonista y
+  `theme-color` acorde al tema.
+- Contraste AA en ambos temas. Safe-area del iPhone en la navegación inferior.
+- **Terminado cuando:** no queda ningún hex fijo en estilos inline, el contraste es AA en ambos temas y las
+  capturas antes/después están en este documento.
+
+### Iteración 6 · Revisión semanal y notificaciones — L · riesgo alto (iOS)
+
+- **Revisión dominical** guiada: resumen, área descuidada, avance por meta y un ajuste propuesto.
+  Las 3 preguntas pasan a respuestas opcionales de una línea, fuera del ritual diario.
+- **Push web** para recordatorios de mañana y noche a tus horas. En iOS solo funciona en la PWA anclada
+  (iOS 16.4 o superior) y requiere permiso explícito. Necesita Cloud Functions o Cloud Scheduler más FCM:
+  sería el **primer código de servidor** del proyecto. Te lo consulto antes.
+- Alternativa sin servidor: recordatorio dentro de la app y un evento de calendario `.ics` descargable.
+- **Terminado cuando:** recibes el recordatorio en tu iPhone anclado a la hora configurada y lo puedes desactivar.
+
+---
+
+## Preguntas abiertas para ti
+
+1. **Uso real.** El prompt traía marcadores sin llenar: qué usas más y qué abandonaste. No puedo leer tu
+   Firestore desde aquí. Eso puede reordenar las iteraciones 2 a 4.
+2. **Días de gracia.** ¿Mantener la regla 3 tal cual o aprobar la recuperación retroactiva limitada?
+3. **PITR de Firestore.** ¿Lo activas en la consola? Tiene costo pequeño en Blaze.
+4. **Push con servidor.** ¿Aceptas Cloud Functions para la iteración 6?
+5. **Cambios sin commitear.** ¿Los incluyo en el commit de checkpoint, con el arreglo del `render()` prematuro?
+
+---
+
+## Registro de iteraciones
+
+| Iteración | Estado | Puntajes que suben | Commit |
+|---|---|---|---|
+| 1 · Blindaje de datos | Propuesta | 9: 2→4 · 2: 2→3 | — |
+| 2 · Loop diario | Propuesta | 1: 3→4 · 7: 3→4 | — |
+| 3 · Recompensa | Propuesta | 5: 1→4 · 2: 3→4 | — |
+| 4 · Balance de áreas | Propuesta | 3: 1→4 | — |
+| 5 · Sistema visual | Propuesta | 6: 2→4 · 7: 4→5 | — |
+| 6 · Revisión y notificaciones | Propuesta | 8: 3→4 · 4: 3→4 | — |

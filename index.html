@@ -213,6 +213,7 @@ let pendingAuthError = null;
 let pendingDataError = null;
 let view = { name:'login' };
 let timerId = null;
+let saveQueue = Promise.resolve();
 const TABS = { hoy:'hoy', ajustes:'ajustes' };
 function tabOf(name){
   if(['hoy','am','pm','review'].includes(name)) return 'hoy';
@@ -274,22 +275,26 @@ function onRemoteChange(){
 }
 async function save(){
   if (!currentUser) return;
-  // Único punto de escritura de la app hacia Firestore (perfil + log de
-  // hoy): si la escritura falla (permisos, cuota, sin red y sin caché
-  // local todavía), se avisa en vez de dejar la UI en un estado "guardado"
-  // que en realidad no llegó a la nube.
-  try{
-    await cloud.saveProfile({
-      theme: state.theme, goals: state.goals, actions: state.actions,
-      affirmations: state.affirmations, logros: state.logros, subs: state.subs
-    });
-    const hoy = todayStr();
-    // Invariante: toda mutación de logs en esta app toca solo el día de hoy
-    // (ritual AM/PM, recuperación) — ver nota en cloud.saveCurrentMonthBucket.
-    if (state.logs[hoy] !== undefined) await cloud.saveCurrentMonthBucket(hoy, state.logs[hoy]);
-  }catch(e){
-    toast('No se pudo guardar en la nube. Revisa tu conexión e intenta de nuevo.');
-  }
+  const write = async () => {
+    // Único punto de escritura de la app hacia Firestore (perfil + log de
+    // hoy): si la escritura falla (permisos, cuota, sin red y sin caché
+    // local todavía), se avisa en vez de dejar la UI en un estado "guardado"
+    // que en realidad no llegó a la nube.
+    try{
+      await cloud.saveProfile({
+        theme: state.theme, goals: state.goals, actions: state.actions,
+        affirmations: state.affirmations, logros: state.logros, subs: state.subs
+      });
+      const hoy = todayStr();
+      // Invariante: toda mutación de logs en esta app toca solo el día de hoy
+      // (ritual AM/PM, recuperación) — ver nota en cloud.saveCurrentMonthBucket.
+      if (state.logs[hoy] !== undefined) await cloud.saveCurrentMonthBucket(hoy, state.logs[hoy]);
+    }catch(e){
+      toast('No se pudo guardar en la nube. Revisa tu conexión e intenta de nuevo.');
+    }
+  };
+  saveQueue = saveQueue.then(write, write);
+  return saveQueue;
 }
 function toast(t){ const el=document.getElementById('toast');
   el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2300); }
@@ -864,7 +869,16 @@ function renderAM(){
 }
 
 /* ===== RITUAL NOCTURNO ===== */
+function ensureViewState(){
+  if(!view || typeof view !== 'object') view = { name:'hoy' };
+  if(!Array.isArray(view.done)) view.done = [];
+  if(!Array.isArray(view.grat)) view.grat = [];
+  if(view.paz == null) view.paz = null;
+  if(view.ener == null) view.ener = null;
+}
+
 function renderPM(){
+  ensureViewState();
   const hoy=todayStr(), step=view.step||1;
   const back=el('<button class="back">← Volver</button>');
   app.appendChild(back);
@@ -1349,9 +1363,10 @@ async function onAuthChange(user){
   }
 }
 (async function boot(){
+  watchAuth(onAuthChange);
   const err = await processRedirectResult();
   if(err) pendingAuthError = err;
-  watchAuth(onAuthChange);
+  render();
 })();
 </script>
 </body>

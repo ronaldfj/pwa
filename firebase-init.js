@@ -106,9 +106,12 @@ export async function signInWithGoogle(){
 // clearIndexedDbPersistence falla (failed-precondition): la sesión igual se
 // cierra y la caché se limpia en un próximo cierre de sesión.
 export async function signOutUser(){
-  await signOut(auth);
-  try{ await terminate(db); await clearIndexedDbPersistence(db); }
+  try{ await signOut(auth); }
+  catch(e){ console.warn('No se pudo cerrar la sesión de Firebase', e); }
+  try{ await clearIndexedDbPersistence(db); }
   catch(e){ console.warn('No se pudo limpiar la caché local de Firestore', e); }
+  try{ await terminate(db); }
+  catch(e){ console.warn('No se pudo cerrar la conexión de Firestore', e); }
   location.reload();
 }
 
