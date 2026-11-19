@@ -165,7 +165,7 @@ es la única fuente de verdad una vez migrado.
 - **Pantalla principal (Hoy):** saludo + **tarjeta principal** en el primer pliegue: racha con su
   estado en palabras (en juego / asegurada / congelada hoy), chips Mañana/Noche y **un solo CTA**
   según `nextStep()` (mañana antes de las 15:00 sin AM · cerrar mi día · cerrar el día de ayer ·
-  día cerrado con "Editar mi noche"). Debajo: roca 🪨, gobernadores, meta ⭐, acciones y constancia.
+  día cerrado con "Editar mi noche"). Debajo: roca 🪨, gobernadores, balance de áreas, meta ⭐, acciones y constancia.
 - **Ritual mañana (4 pasos con barra de progreso):** Responsabilidad → Afirmación (Creencia) → Visualización 30s de la meta ⭐ → Elegir roca 🪨 (Pareto 80/20 + Expectativa).
 - **Ritual noche (3 pasos con barra de progreso):** Acciones cumplidas → Gratitud x3 (opcionales) →
   Gobernadores: paz y energía en la misma pantalla, cada escala con sus anclas; al elegir ambas el día
