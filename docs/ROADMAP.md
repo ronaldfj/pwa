@@ -1,7 +1,7 @@
 # Fénix · Scorecard y roadmap hacia calidad comercial
 
 > Fecha: 2026-11-18 · Base: `main` @ `17963bd` + cambios sin commitear en `index.html` y `firebase-init.js`.
-> Estado: **Iteraciones 1, 2 y 3 aprobadas. Iteración 4 terminada en la rama `iteracion-4-balance`, pendiente de tu OK.**
+> Estado: **Iteraciones 1 a 4 aprobadas. Iteración 5 terminada en la rama `iteracion-5-visual`, pendiente de tu OK.**
 
 ---
 
@@ -213,8 +213,8 @@ iteración 1 porque es un bug de pocas líneas con alto impacto.
 | 1 · Blindaje de datos | **Aprobada** | 9: 2→4 · 2: 2→3 | `ed26049` |
 | 2 · Loop diario | **Aprobada** | 1: 3→4 · 7: 3→4 | `d1d63d0` |
 | 3 · Recompensa | Aprobada | 5: 1→4 · 2: 3→4 · 6: 2→3 | `57dcb4f` |
-| 4 · Balance de áreas | **Hecha, pendiente de OK** | 3: 1→4 | ver abajo |
-| 5 · Sistema visual | Propuesta | 6: 2→4 · 7: 4→5 | — |
+| 4 · Balance de áreas | Aprobada | 3: 1→4 | `4e54939` |
+| 5 · Sistema visual | **Hecha, pendiente de OK** | 6: 3→4 · 7: 4→5 | ver abajo |
 | 6 · Revisión y notificaciones | Propuesta | 8: 3→4 · 4: 3→4 | — |
 
 ---
@@ -361,3 +361,63 @@ nombre, porque la acción sugerida va primero. Sin errores de consola. Service w
 **No verificado todavía.** Si en tu historial real el área que se nombra te parece justa.
 
 **Sigue:** iteración 5, sistema visual. Ahí los colores de área pasan a variables CSS.
+
+---
+
+## Iteración 5 · Cierre (2026-11-19)
+
+**Qué cambió**
+
+| Antes | Después |
+|---|---|
+| 24 colores escritos a mano en el código: áreas, estados, gobernadores y textos blancos | Cero. Todo color sale de un token del tema, con su variante oscura |
+| De 13 pares texto/fondo medidos, fallaban AA 11 en claro y 1 en oscuro. El gris secundario medía 3,5:1 | Los 62 pares medidos, 31 por tema e incluidas las 6 áreas, cumplen 4,5:1, según `docs/contraste.py` |
+| En oscuro, el botón principal era blanco sobre azul claro, 2,9:1 | Texto oscuro sobre azul claro, 6,4:1 |
+| En oscuro, el aviso flotante era texto blanco sobre fondo casi blanco | Usa el color de fondo del tema como texto, así que se lee en ambos |
+| Navegación con emojis ☀️ ⇄ ⚙️ 🚪 | Íconos SVG propios de trazo, que toman el color del tema |
+| La barra inferior no respetaba la zona del gesto de inicio del iPhone | `viewport-fit=cover` y relleno de zona segura en la barra, el contenido y el aviso |
+| `theme-color` fijo en azul | La barra del sistema toma el fondo del tema y cambia al alternar claro u oscuro |
+| Racha en negro junto a un emoji 🔥 | Número en tono de llama con una llama SVG propia, en Hoy y en el cierre |
+| Fénix plano de 64 px | Fénix de 76 px en Hoy, con pecho iluminado y plumas interiores claras en las alas |
+
+**Sistema**
+- **Tokens** en el `:root` de `index.html`:
+  - Superficies y texto.
+  - Estados.
+  - Fénix.
+  - Las 6 áreas, con texto y fondo de etiqueta.
+  - Radios.
+  - Espaciado.
+  - Tamaños de texto.
+  - Toque mínimo de 44 px.
+  - Zona segura.
+- **Componentes únicos:** `atag()` para la etiqueta de área y `pbar()` para las barras de avance. Antes había 7
+  copias de la etiqueta y 3 de la barra.
+- **Medición repetible:** `python3 docs/contraste.py index.html` recorre los pares de tokens en ambos temas.
+- **`docs/` excluido del hosting** en `firebase.json`, para que capturas y script no se publiquen.
+
+**Capturas antes/después** en `docs/capturas/it5/`. Son Hoy, Revisión y Noche, cada una en claro y oscuro,
+con el mismo fixture y la misma hora.
+
+**Verificación.** Una suite nueva recorre 18 pantallas en ambos temas: Hoy, Hoy con veto, revisión,
+ajustes, metas, acciones, logros, datos, los 4 pasos de la mañana, el cierre, los 3 pasos de la noche,
+onboarding y login.
+- No queda ningún color fijo en estilos ni atributos del DOM.
+- Cada texto visible cumple 4,5:1 contra su fondo real, calculado en el navegador.
+- Exentos por WCAG: el botón Borrar deshabilitado y Continuar atenuado durante los 30 s de visualización.
+- La barra tiene 4 íconos SVG con toques de 44 px.
+- `theme-color` sigue al tema.
+- El aviso flotante se lee en modo oscuro.
+
+Las suites de las iteraciones 1 a 4 siguen en verde. Sin errores de consola. Service worker subido a
+`fenix-v6-38`.
+
+**Puntajes.** 6, identidad visual, de 3 a 4. 7, usabilidad móvil, de 4 a 5, si la zona segura se ve
+bien en tu iPhone.
+
+**No verificado todavía.**
+- La zona segura y el color de la barra de estado en el iPhone real.
+- El simulador de escritorio no tiene la zona del gesto de inicio.
+
+**Sigue:** iteración 6, revisión semanal y notificaciones. Antes de empezar necesito tu decisión sobre el
+servidor para push.

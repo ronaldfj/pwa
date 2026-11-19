@@ -159,7 +159,7 @@ es la única fuente de verdad una vez migrado.
 
 ## Estructura de la app (SPA en index.html)
 
-- Navegación inferior: **Hoy** · **⇄ Sustituir** · **Ajustes** · **Salir** (se oculta en rituales).
+- Navegación inferior: **Hoy** · **Sustituir** · **Ajustes** · **Salir**, con íconos SVG propios (se oculta en rituales).
   Salir pide confirmación: cerrar sesión borra caché y copias locales del dispositivo.
 - Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), ajustes, am (ritual mañana), pm (ritual noche), metas, acts, logros, review, datos (respaldo, importar, copias locales, borrado). Router simple en `render()`.
 - **Pantalla principal (Hoy):** saludo + **tarjeta principal** en el primer pliegue: racha con su
@@ -193,8 +193,16 @@ es la única fuente de verdad una vez migrado.
   última noche con paz/energía < 5, sin esperar calibración).
 - **Revisión semanal:** estado + balance de las 6 áreas siempre (también las sin acción) + avance por meta + usos de Sustituir + reflexión rotativa (REFLEX: perdón, relaciones, 80/20, miedo, amor, dieta mental) + 3 preguntas. Retorno directo con `← Volver`.
 - Temas claro/oscuro vía `html[data-theme]` y variables CSS. TODO color nuevo
-  debe usar variables (--card, --text, --blue, --heat-*, etc.), nunca hex fijo
-  en estilos, para no romper el tema oscuro.
+  debe usar variables (--card, --text, --blue, --heat-*, --a-<área>, etc.), nunca
+  hex fijo en estilos ni en JS, para no romper el tema oscuro. Los colores de
+  área son tokens (`AREAS[k].color` = `var(--a-k)`, `.bg` = `var(--a-k-bg)`);
+  usar `atag()` para etiquetas de área y `pbar()` para barras de avance.
+- **Contraste AA (4.5:1) en ambos temas** para todo texto. Al tocar un token,
+  correr `python3 docs/contraste.py index.html` (debe dar FALLAS 0). Texto
+  sobre `--blue`/`--calm` usa `--on-accent` (oscuro en tema oscuro).
+- Íconos de la barra inferior: SVG de trazo con `currentColor`, sin emojis.
+  La barra, el contenido y el toast respetan `--safe-b` (zona segura del iPhone);
+  `theme-color` lo fija `applyTheme()` desde `--bg`.
 
 ## Cadena teleológica (arquitectura conceptual)
 
