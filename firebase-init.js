@@ -225,11 +225,10 @@ export const cloud = {
     await setDoc(doc(db, 'users', this.uid), clean, { merge: true });
   },
 
-  // Invariante: en esta app todas las mutaciones de logs tocan solo el
-  // día de hoy (ritual AM/PM, recuperación) — nunca días pasados. Si se
-  // agrega edición retroactiva, esto debe ampliarse para aceptar el
-  // conjunto de meses modificados.
-  async saveCurrentMonthBucket(dayKey, entry){
+  // Escribe un solo día en su bucket mensual. index.html decide qué día:
+  // normalmente hoy, o ayer si el ritual nocturno cierra el día anterior
+  // (antes de HORA_CORTE_NOCHE). Nunca reescribe el resto del mes.
+  async saveDay(dayKey, entry){
     if(!this.uid) return;
     const month = dayKey.slice(0, 7);
     // mergeFields (no merge:true) reemplaza el mapa del día entero en vez de

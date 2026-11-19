@@ -1,7 +1,7 @@
 # Fénix · Scorecard y roadmap hacia calidad comercial
 
 > Fecha: 2026-11-18 · Base: `main` @ `17963bd` + cambios sin commitear en `index.html` y `firebase-init.js`.
-> Estado: **Roadmap aprobado el 2026-11-18. Iteración 1 terminada en la rama `iteracion-1-blindaje`, pendiente de tu OK.**
+> Estado: **Iteración 1 aprobada el 2026-11-19. Iteración 2 terminada en la rama `iteracion-2-loop`, pendiente de tu OK.**
 
 ---
 
@@ -210,8 +210,8 @@ iteración 1 porque es un bug de pocas líneas con alto impacto.
 
 | Iteración | Estado | Puntajes que suben | Commit |
 |---|---|---|---|
-| 1 · Blindaje de datos | **Hecha, pendiente de OK** | 9: 2→4 · 2: 2→3 | ver abajo |
-| 2 · Loop diario | Propuesta | 1: 3→4 · 7: 3→4 | — |
+| 1 · Blindaje de datos | **Aprobada** | 9: 2→4 · 2: 2→3 | `ed26049` |
+| 2 · Loop diario | **Hecha, pendiente de OK** | 1: 3→4 · 7: 3→4 | ver abajo |
 | 3 · Recompensa | Propuesta | 5: 1→4 · 2: 3→4 | — |
 | 4 · Balance de áreas | Propuesta | 3: 1→4 | — |
 | 5 · Sistema visual | Propuesta | 6: 2→4 · 7: 4→5 | — |
@@ -253,3 +253,34 @@ Service worker subido a `fenix-v6-34`.
 D4, la escritura de último en ganar entre dispositivos, sigue abierto y queda para una iteración posterior.
 
 **Sigue:** iteración 2, loop diario.
+
+---
+
+## Iteración 2 · Cierre (2026-11-19)
+
+**Qué cambió**
+
+| Antes | Después |
+|---|---|
+| Hoy abría con 3 KPIs y dos botones de ritual a la par | Saludo y tarjeta principal: racha con estado, chips Mañana/Noche y **un solo CTA** según la hora |
+| La racha era un número sin contexto | "en juego hoy", "asegurada hoy" o "congelada hoy", y bienvenida sin culpa si se cortó |
+| Noche en 4 pantallas | Noche en 3: paz y energía juntas, con sus anclas intactas, y cierre automático |
+| Ritual a las 0:30 se guardaba en el día nuevo | Antes de las 4:00 cierra ayer, y el día se fija al abrir el ritual |
+| Reabrir la noche empezaba en blanco | "Editar mi noche" precarga lo registrado |
+| Botón flotante Sustituir tapaba contenido | Sustituir vive en la barra inferior |
+| "Salir" sin confirmación, a un toque | Pide confirmación porque borra caché y copias locales |
+| Toques de 16 a 39 px en Volver, ✎, ✕, ⭐ y secundarios | Todos de 44 px o más |
+
+**Toques medidos.** Mañana: 5, sin cambio. Noche: 5 más uno por acción marcada, igual que antes y con
+una pantalla menos. **La estimación de "~6 toques" del roadmap era optimista.** Bajar de ahí exige quitar
+un paso del método o marcar acciones por adelantado, y ninguna de las dos cosas la propongo.
+
+**Verificación.** 29 comprobaciones nuevas en Chromium móvil con el reloj simulado: 8:00, 21:00, 1:30 y
+un ritual que empieza a las 23:59 y termina a las 0:01. También salir antes del cierre automático, toques
+de 44 px en Hoy, metas y acciones, Sustituir y Salir. La suite de la iteración 1 sigue en verde.
+Sin errores de consola. Service worker subido a `fenix-v6-35`.
+
+**No verificado todavía.** El tiempo real con cronómetro en tu iPhone. Ese es el criterio de terminado:
+menos de 2 min por ritual.
+
+**Sigue:** iteración 3, recompensa.

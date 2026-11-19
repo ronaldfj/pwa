@@ -47,7 +47,7 @@
     border:1px solid var(--line); text-align:left; transition:border-color .15s;}
   .btn:hover{border-color:var(--blue);}
   .btn.primary{background:var(--blue); color:#fff; font-weight:600; text-align:center; border:none;}
-  .btn.ghost{background:none; border:none; color:var(--muted); font-size:13px; text-align:center; padding:9px;}
+  .btn.ghost{background:none; border:none; color:var(--muted); font-size:13px; text-align:center; padding:9px; min-height:44px;}
   .q{font-size:18px; font-weight:700; line-height:1.3; letter-spacing:-.01em;}
   .voice{font-size:18px; line-height:1.55; text-align:center; padding:18px 8px; font-weight:500; font-style:italic;}
   .anchors{font-size:11.5px; color:var(--muted); line-height:1.6; margin-top:12px;}
@@ -55,7 +55,8 @@
   .scale button{padding:13px 0; background:var(--card2); border:1px solid var(--line); font-variant-numeric:tabular-nums; transition:all .15s;}
   .scale button:hover{border-color:var(--blue);}
   .scale button.picked{background:var(--bluebg); border-color:var(--blue); color:var(--blue); font-weight:700; transform:scale(1.06);}
-  .back{background:none; color:var(--muted); font-size:13px; padding:0; margin-bottom:14px; border-radius:0;}
+  .back{background:none; color:var(--muted); font-size:13px; padding:0 14px 0 0; margin-bottom:4px; border-radius:0;
+    min-height:44px; display:inline-flex; align-items:center;}
   textarea{resize:vertical; min-height:72px; line-height:1.5;}
   .clamp3{display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; white-space:pre-line;}
   input[type=text], input[type=password], input[type=email], select, textarea{width:100%; padding:12px; border-radius:10px; border:1px solid var(--line);
@@ -75,7 +76,7 @@
   .gcell{text-align:center;}
   .gval{font-size:21px; font-weight:700; font-variant-numeric:tabular-nums;}
   .glab{font-size:11.5px; color:var(--muted);}
-  .govmsg{border-radius:10px; padding:10px 12px; font-size:12.5px; line-height:1.55; width:100%; text-align:left;}
+  .govmsg{border-radius:10px; padding:10px 12px; min-height:44px; font-size:12.5px; line-height:1.55; width:100%; text-align:left;}
   .act{display:flex; align-items:center; gap:11px; padding:13px; background:var(--card);
     border:1px solid var(--line); border-radius:12px; margin-top:9px; width:100%; text-align:left;}
   .act .cb{width:22px; height:22px; border-radius:7px; border:2px solid var(--cb-border); flex-shrink:0;
@@ -84,7 +85,8 @@
   .act.on{border-color:var(--calm);}
   .aname{font-size:14px; line-height:1.4;}
   .atag{margin-left:auto; font-size:10px; padding:3px 8px; border-radius:99px; flex-shrink:0; font-weight:600;}
-  .star{background:none; font-size:19px; padding:0 2px; flex-shrink:0; filter:grayscale(1) opacity(.4);}
+  .star{background:none; font-size:19px; padding:0; flex-shrink:0; filter:grayscale(1) opacity(.4);
+    min-width:44px; min-height:44px;}
   .star.on{filter:none;}
   .msgbox{background:var(--card2); border-radius:10px; padding:12px; font-size:13px; line-height:1.6; margin-top:10px; white-space:pre-wrap;}
   .chip{font-size:11px; padding:3px 10px; border-radius:99px; font-weight:600;}
@@ -98,14 +100,10 @@
   .arcwrap{width:100%; max-width:112px; margin:0 auto;}
   .nav{position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line);
     display:flex; justify-content:center; z-index:40;}
-  .navin{width:100%; max-width:430px; display:grid; grid-template-columns:1fr 1fr 1fr;}
+  .navin{width:100%; max-width:430px; display:grid; grid-template-columns:repeat(4,1fr);}
   .nav button{background:none; border-radius:0; padding:10px 0 12px; text-align:center; color:var(--muted); font-size:11px;}
   .nav button.on{color:var(--blue); font-weight:600;}
   .nav .ic{font-size:19px; display:block; margin-bottom:2px;}
-  .fab{position:fixed; bottom:78px; right:calc(50% - 215px + 14px); background:var(--card);
-    border:1.5px solid var(--blue); color:var(--blue); padding:10px 15px; border-radius:99px;
-    font-size:13px; font-weight:600; box-shadow:0 3px 12px rgba(20,20,20,.12); z-index:50;}
-  @media (max-width:470px){ .fab{right:14px;} }
   .overlay{position:fixed; inset:0; background:rgba(23,24,26,.55); display:flex; align-items:center;
     justify-content:center; padding:20px; z-index:55;}
   .ovcard{background:var(--card); border-radius:18px; padding:22px 18px; max-width:400px; width:100%;
@@ -128,16 +126,33 @@
   .days{display:grid; grid-template-columns:repeat(7,1fr); gap:6px; margin-top:6px;}
   .days button{padding:9px 0; background:var(--card2); border:1px solid var(--line); font-size:13px;}
   .days button.on{background:var(--bluebg); border-color:var(--blue); color:var(--blue); font-weight:600;}
-  .edit{background:none; color:var(--muted); font-size:15px; padding:0 3px; flex-shrink:0;}
+  .edit{background:none; color:var(--muted); font-size:15px; padding:0; flex-shrink:0;
+    min-width:40px; min-height:44px; display:inline-flex; align-items:center; justify-content:center;}
+
+  /* Tarjeta principal de Hoy: racha + siguiente paso */
+  .hero{background:var(--card); border:1px solid var(--line); border-radius:var(--r); padding:16px 15px 12px; margin-bottom:12px;
+    box-shadow:0 1px 2px var(--shadow);}
+  .hrow{display:flex; align-items:center; gap:10px;}
+  .hfire{font-size:30px; line-height:1;}
+  .hnum{font-size:40px; font-weight:700; font-variant-numeric:tabular-nums; line-height:1;}
+  .hlab{font-size:13px; color:var(--muted); line-height:1.35;}
+  .hlab b{color:var(--text); font-weight:600;}
+  .hchips{display:flex; gap:6px; margin-top:12px;}
+  .hchips span{font-size:11.5px; padding:4px 10px; border-radius:99px; background:var(--card2); color:var(--muted); font-weight:600;}
+  .hchips span.on{background:var(--calmbg); color:var(--calm);}
+  .cta-sub{display:block; font-size:12px; font-weight:500; opacity:.85; margin-top:3px;}
+  .hstats{display:flex; gap:16px; font-size:12px; color:var(--muted); margin-top:10px; padding-top:10px; border-top:1px solid var(--line);}
+  .hstats b{color:var(--text); font-variant-numeric:tabular-nums;}
+  .hdone{font-size:16px; font-weight:700; margin-top:12px;}
 
   @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
 </style>
 </head>
 <body>
 <div class="app" id="app"><div class="card">Cargando…</div></div>
-<button class="fab" id="fab" style="display:none;">⇄ Sustituir</button>
 <nav class="nav" id="nav" style="display:none;"><div class="navin">
   <button id="nv-hoy"><span class="ic">☀️</span>Hoy</button>
+  <button id="nv-su"><span class="ic">⇄</span>Sustituir</button>
   <button id="nv-aj"><span class="ic">⚙️</span>Ajustes</button>
   <button id="nv-so"><span class="ic">🚪</span>Salir</button>
 </div></nav>
@@ -327,8 +342,13 @@ function onRemoteChange(){
   state.logs = cloud.flatLogs();
   render();
 }
-async function save(){
+// dias: días de state.logs que cambiaron (por defecto, solo hoy). Toda
+// mutación de logs toca hoy, salvo el ritual nocturno que cierra el día
+// anterior antes de HORA_CORTE_NOCHE (ver nightDay). La importación de
+// respaldos no pasa por aquí (cloud.importMerge).
+async function save(dias){
   if (!currentUser) return;
+  const diasAEscribir = dias || [todayStr()];
   const write = async () => {
     // Único punto de escritura de la app hacia Firestore (perfil + log de
     // hoy): si la escritura falla (permisos, cuota, sin red y sin caché
@@ -340,10 +360,9 @@ async function save(){
         affirmations: state.affirmations, logros: state.logros, subs: state.subs,
         schemaVersion: state.schemaVersion
       });
-      const hoy = todayStr();
-      // Invariante: toda mutación de logs en esta app toca solo el día de hoy
-      // (ritual AM/PM, recuperación) — ver nota en cloud.saveCurrentMonthBucket.
-      if (state.logs[hoy] !== undefined) await cloud.saveCurrentMonthBucket(hoy, state.logs[hoy]);
+      for (const d of diasAEscribir){
+        if (state.logs[d] !== undefined) await cloud.saveDay(d, state.logs[d]);
+      }
     }catch(e){
       toast('No se pudo guardar en la nube. Revisa tu conexión e intenta de nuevo.');
     }
@@ -452,11 +471,54 @@ function govColor(v,t){
   if(v<UMBRAL_GOV_ALERTA||(t!==null&&t<=UMBRAL_TENDENCIA_ALERTA)) return '#E8940F';
   return '#1D9E75';
 }
+/* ===== SIGUIENTE PASO DEL DÍA ===== */
+// Antes de esta hora, el ritual nocturno cierra el día anterior si quedó sin
+// noche: quien se acuesta a la 1:00 sigue viviendo "su" día (fechas siguen
+// siendo día local; solo cambia a qué día se asigna el cierre).
+const HORA_CORTE_NOCHE = 4;
+// Hasta esta hora, el paso principal sin mañana registrada es el ritual de mañana.
+const HORA_FIN_MANANA = 15;
+function nightDay(now){
+  const d=now||new Date(), hoy=todayStr(d);
+  if(d.getHours()<HORA_CORTE_NOCHE){
+    const ayer=addDays(hoy,-1), Ly=state.logs[ayer], L=state.logs[hoy];
+    if(!(Ly&&(Ly.pm||Ly.rec)) && !(L&&(L.pm||L.rec))) return ayer;
+  }
+  return hoy;
+}
+// 'am' | 'pm' | 'pm-ayer' | 'cerrado' | 'rec'
+function nextStep(now){
+  const d=now||new Date(), hoy=todayStr(d), L=state.logs[hoy]||{};
+  if(L.pm) return 'cerrado';
+  if(L.rec) return 'rec';
+  if(nightDay(d)!==hoy) return 'pm-ayer';
+  if(!L.am && d.getHours()<HORA_FIN_MANANA) return 'am';
+  return 'pm';
+}
+// Abre el ritual nocturno fijando el día que cierra (no cambia aunque se
+// cruce la medianoche a mitad del ritual). Si esa noche ya existe, se
+// precarga para editarla en vez de empezar en blanco.
+function openPM(){
+  const day=nightDay(), P=(state.logs[day]&&state.logs[day].pm)||null;
+  view={name:'pm', step:1, day, done:P?P.done.slice():[], grat:P?(P.grat||[]).slice():[],
+    paz:P?P.paz:null, ener:P?P.ener:null};
+  render();
+}
+// Estado de la racha en palabras: espejo, nunca reproche (regla 9).
+function rachaEstado(hoy,s){
+  const L=state.logs[hoy]||{};
+  if(L.rec) return {t:'congelada hoy', sub:'Día de recuperación: la racha se conserva.'};
+  if(L.am||L.pm) return {t:'asegurada hoy', sub:L.pm?'Día completo.':'Tu mañana ya cuenta. Cierra el día esta noche.'};
+  if(s>0) return {t:'en juego hoy', sub:'Cualquier ritual de hoy la mantiene.'};
+  if(!firstLog()) return {t:'', sub:'Tu primer ritual enciende la racha.'};
+  return {t:'', sub:'Qué bueno verte. Un ritual hoy y vuelve a encenderse.'};
+}
+
 function weekIdx(){ const d=new Date(); const onejan=new Date(d.getFullYear(),0,1);
   return Math.floor((d-onejan)/(7*86400000)) % REFLEX.length; }
 
 /* ===== UI ===== */
-const app=document.getElementById('app'), fab=document.getElementById('fab'), nav=document.getElementById('nav');
+const app=document.getElementById('app'), nav=document.getElementById('nav');
 function el(h){ const d=document.createElement('div'); d.innerHTML=h; return d; }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function render(){
@@ -464,7 +526,6 @@ function render(){
   app.innerHTML='';
   const noChrome = view.name==='am'||view.name==='pm'||view.name==='login'||view.name==='onboarding';
   nav.style.display = noChrome ? 'none' : 'flex';
-  fab.style.display = (view.name==='hoy' && state.actions.length) ? 'block' : 'none';
   if(view.name!=='login' && view.name!=='onboarding'){
     const t=tabOf(view.name);
     document.getElementById('nv-hoy').className = t==='hoy'?'on':'';
@@ -477,8 +538,14 @@ function render(){
 }
 document.getElementById('nv-hoy').onclick=()=>{view={name:'hoy'};render();};
 document.getElementById('nv-aj').onclick=()=>{view={name:'ajustes'};render();};
-document.getElementById('nv-so').onclick=async()=>{ await signOutUser(); };
-fab.onclick = openSustituir;
+// Cerrar sesión borra la caché y las copias locales de este dispositivo: se
+// confirma para que un toque accidental en la barra no las elimine.
+async function confirmSignOut(){
+  if(!confirm('¿Cerrar sesión? Tus datos siguen en la nube. En este dispositivo se borran la caché y las copias locales.')) return;
+  await signOutUser();
+}
+document.getElementById('nv-so').onclick=confirmSignOut;
+document.getElementById('nv-su').onclick=openSustituir;
 
 function arcSVG(score,color){
   const T=126, off=Math.max(0,Math.round(T-(score/10)*T));
@@ -650,7 +717,10 @@ function renderHoy(){
   const hoy=todayStr(), L=state.logs[hoy]||{}, pg=principal();
   const dg=diagnose(hoy), w=dg.w, s=streak(hoy), rec=record(hoy);
 
-  app.appendChild(el('<div style="margin-bottom:14px;"><h1>Hoy</h1><div class="sub">Tu potencial, sin quemarte.</div></div>'));
+  const ahora=new Date(), hora=ahora.getHours();
+  const saludo=hora<HORA_CORTE_NOCHE?'Buenas noches':hora<12?'Buenos días':hora<19?'Buenas tardes':'Buenas noches';
+  const pf=hoy.split('-').map(Number);
+  app.appendChild(el('<div style="margin-bottom:14px;"><h1>'+saludo+'</h1><div class="sub">Hoy · '+DIAS_NOM[ahora.getDay()]+' '+pf[2]+' '+MESES_CORTOS[pf[1]-1]+'</div></div>'));
 
   if(!(state.goals||[]).length){
     const c=el('<div class="card"><div class="q">Define tu primera meta</div>'+
@@ -670,11 +740,45 @@ function renderHoy(){
     return;
   }
 
-  /* 1. KPIs de Momento (Racha, Récord, Cumplimiento) */
-  app.appendChild(el('<div class="kpis">'+
-    '<div class="kpi"><div class="kval"><span style="color:var(--blue);">🔥</span> '+s+'</div><div class="klab">racha</div></div>'+
-    '<div class="kpi"><div class="kval">'+rec+'</div><div class="klab">récord</div></div>'+
-    '<div class="kpi"><div class="kval">'+(w.n&&w.cump!==null?w.cump+'%':'—')+'</div><div class="klab">cumplim. 7d</div></div></div>'));
+  /* 1. Tarjeta principal: racha + el siguiente paso, en el primer pliegue */
+  const paso=nextStep(ahora), re=rachaEstado(hoy,s);
+  const ctas={
+    am:{t:'☀️ Empezar mi mañana', sub:'4 pasos · cerca de 1 minuto', go:()=>{view={name:'am',step:1};render();},
+      alt:{t:'🌙 Ir al ritual de la noche', go:openPM}},
+    pm:{t:'🌙 Cerrar mi día', sub:'3 pasos · cerca de 1 minuto', go:openPM,
+      alt:L.am?null:{t:'☀️ Hacer mi mañana de todos modos', go:()=>{view={name:'am',step:1};render();}}},
+    'pm-ayer':{t:'🌙 Cerrar el día de ayer', sub:'Todavía es tu noche: se registra en ayer', go:openPM, alt:null}
+  };
+  const c0=ctas[paso];
+  const hero=el('<div class="hero">'+
+    '<div class="hrow"><span class="hfire" aria-hidden="true">🔥</span><span class="hnum">'+s+'</span>'+
+    '<span class="hlab">'+(s===1?'día':'días')+' de racha'+(re.t?'<br><b>'+re.t+'</b>':'')+'</span></div>'+
+    '<div class="sub" style="margin-top:6px;">'+re.sub+'</div>'+
+    '<div class="hchips"><span class="'+(L.am?'on':'')+'">☀️ Mañana'+(L.am?' ✓':'')+'</span>'+
+    '<span class="'+(L.pm||L.rec?'on':'')+'">🌙 '+(L.rec?'Recuperación ✓':'Noche'+(L.pm?' ✓':''))+'</span></div>'+
+    (c0?'<button class="btn primary" id="cta" style="padding:13px 14px;">'+c0.t+'<span class="cta-sub">'+c0.sub+'</span></button>'+
+        (c0.alt?'<button class="btn ghost" id="alt">'+c0.alt.t+'</button>':'')
+      :'<div class="hdone">'+(paso==='rec'?'Día de recuperación ✓':'Día cerrado ✓')+'</div>'+
+        '<div class="sub" style="margin-top:2px;">'+(paso==='rec'?'Descansar también es parte del método.':'Descansa. Mañana tu ritual te espera.')+'</div>'+
+        '<button class="btn ghost" id="alt" style="text-align:left; padding-left:0;">'+(paso==='rec'?'Cambiar a ritual de noche completo':'Editar mi noche')+'</button>')+
+    '<div class="hstats"><span>récord <b>'+rec+'</b></span><span>cumplimiento 7d <b>'+(w.n&&w.cump!==null?w.cump+'%':'—')+'</b></span></div>'+
+    '</div>');
+  app.appendChild(hero);
+  if(c0){ hero.querySelector('#cta').onclick=c0.go; if(c0.alt) hero.querySelector('#alt').onclick=c0.alt.go; }
+  else hero.querySelector('#alt').onclick=openPM;
+
+  /* 2. Roca de Hoy 🪨 (lo que importa ahora, si ya hubo mañana) */
+  if(L.am&&L.am.roca){
+    const a=state.actions.find(x=>x.id===L.am.roca);
+    if(a){
+      const gR=goalById(a.goalId), esP=pg&&a.goalId===pg.id;
+      app.appendChild(el('<div class="card" style="border-color:var(--blue);"><div class="secthead" style="margin-bottom:4px;">🪨 Tu roca de hoy (el 20% que importa)</div>'+
+        '<div style="font-size:14px; font-weight:600;">'+esc(a.name)+'</div>'+
+        (esP?'<div class="sub" style="margin-top:3px; font-size:11.5px; color:var(--blue);">🪨 → ⭐ rueda hacia tu meta principal</div>'
+          :(gR?'<div class="sub" style="margin-top:3px; font-size:11.5px;">→ '+esc(gR.name)+'</div>':''))+
+        '</div>'));
+    }
+  }
 
   /* 2. Gobernadores (Paz mental & Energía) */
   const gp=w.n?w.paz:null, ge=w.n?w.ener:null;
@@ -695,16 +799,6 @@ function renderHoy(){
     '<button class="govmsg" id="gm" style="background:'+tone.bg+'; color:'+tone.tx+';">'+gtxt+'</button></div>');
   app.appendChild(gov);
   gov.querySelector('#gm').onclick=()=>{view={name:'review'};render();};
-
-  /* 3. Rituales (Accesos directos) */
-  const rit=el('<div style="display:flex; gap:8px; margin-bottom:12px;">'+
-    '<button class="btn '+(L.am?'':'primary')+'" id="bam" style="margin:0; flex:1; text-align:center;">'+
-      (L.am?'Mañana ✓':'☀️ Ritual de la mañana')+'</button>'+
-    '<button class="btn '+(L.pm?'':(L.am?'primary':''))+'" id="bpm" style="margin:0; flex:1; text-align:center;">'+
-      (L.pm?'Noche ✓':(L.rec?'Recuperación ✓':'🌙 Ritual de la noche'))+'</button></div>');
-  app.appendChild(rit);
-  rit.querySelector('#bam').onclick=()=>{view={name:'am',step:1};render();};
-  rit.querySelector('#bpm').onclick=()=>{view={name:'pm',step:1,done:[]};render();};
 
   /* 4. Meta Principal ⭐ */
   if(pg){
@@ -730,19 +824,6 @@ function renderHoy(){
       '</button>');
     app.appendChild(mp);
     mp.firstChild.onclick=()=>{view={name:(actsPg.length?'metas':'acts')};render();};
-  }
-
-  /* 5. Roca de Hoy 🪨 */
-  if(L.am&&L.am.roca){
-    const a=state.actions.find(x=>x.id===L.am.roca);
-    if(a){
-      const gR=goalById(a.goalId), esP=pg&&a.goalId===pg.id;
-      app.appendChild(el('<div class="card" style="border-color:var(--blue);"><div class="secthead" style="margin-bottom:4px;">🪨 Tu roca de hoy (el 20% que importa)</div>'+
-        '<div style="font-size:14px; font-weight:600;">'+esc(a.name)+'</div>'+
-        (esP?'<div class="sub" style="margin-top:3px; font-size:11.5px; color:var(--blue);">🪨 → ⭐ rueda hacia tu meta principal</div>'
-          :(gR?'<div class="sub" style="margin-top:3px; font-size:11.5px;">→ '+esc(gR.name)+'</div>':''))+
-        '</div>'));
-    }
   }
 
   /* 6. Acciones de Hoy */
@@ -819,7 +900,7 @@ function renderAjustes(){
   app.appendChild(acc);
   const lo=el('<button class="btn ghost" style="margin-top:8px;">Cerrar sesión</button>');
   app.appendChild(lo);
-  lo.firstChild.onclick=async()=>{ await signOutUser(); };
+  lo.firstChild.onclick=confirmSignOut;
 
 }
 
@@ -1153,86 +1234,104 @@ function ensureViewState(){
 
 function renderPM(){
   ensureViewState();
-  const hoy=todayStr(), step=view.step||1;
+  // view.day se fija al abrir el ritual (openPM): cruzar la medianoche a
+  // mitad del ritual no mueve el registro al día siguiente.
+  const dia=view.day||todayStr(), step=view.step||1, esAyer=dia!==todayStr();
   const back=el('<button class="back">← Volver</button>');
   app.appendChild(back);
   back.firstChild.onclick=()=>{view={name:'hoy'};render();};
-  app.appendChild(el(ritualStepsHTML(step,4)));
-  const roca=(state.logs[hoy]&&state.logs[hoy].am)?state.logs[hoy].am.roca:null;
+  app.appendChild(el(ritualStepsHTML(step,3)));
+  if(esAyer) app.appendChild(el('<div class="sub" style="text-align:center; margin:-8px 0 12px;">Cerrando el día de ayer · '+esc(fmtDateShort(dia))+'</div>'));
+  const roca=(state.logs[dia]&&state.logs[dia].am)?state.logs[dia].am.roca:null;
 
   if(step===1){
-    const c=el('<div class="card"><div class="secthead">Noche · 1 de 4 · Acción diaria</div>'+
-      '<div class="q">¿Qué cumpliste hoy?</div><div id="list"></div>'+
+    const c=el('<div class="card"><div class="secthead">Noche · 1 de 3 · Acción diaria</div>'+
+      '<div class="q">¿Qué cumpliste '+(esAyer?'ayer':'hoy')+'?</div><div id="list"></div>'+
       '<button class="btn primary" id="n">Continuar</button>'+
-      '<button class="btn ghost" id="rec">Hoy fue día de recuperación (racha se conserva)</button></div>');
+      '<button class="btn ghost" id="rec">'+(esAyer?'Ayer':'Hoy')+' fue día de recuperación (racha se conserva)</button></div>');
     app.appendChild(c);
     const list=c.querySelector('#list');
-    const tocan=actsOn(hoy);
-    if(!tocan.length) list.appendChild(el('<div class="sub" style="margin-top:8px;">Hoy no te tocaba ninguna acción. Sigue con tu gratitud y tus gobernadores.</div>'));
+    const tocan=actsOn(dia);
+    if(!tocan.length) list.appendChild(el('<div class="sub" style="margin-top:8px;">No te tocaba ninguna acción. Sigue con tu gratitud y tus gobernadores.</div>'));
     const ordered=tocan.slice().sort((a,b)=>(b.id===roca)-(a.id===roca));
     ordered.forEach(a=>{
-      const A=AREAS[a.area], isR=a.id===roca;
+      const A=AREAS[a.area];
       const b=document.createElement('button');
-      b.className='act'+(view.done.includes(a.id)?' on':'');
-      if(isR) b.style.borderColor='var(--blue)';
-      b.innerHTML='<span class="cb">'+(view.done.includes(a.id)?'✓':'')+'</span>'+
-        '<span class="aname">'+(isR?'🪨 ':'')+esc(a.name)+'</span>'+
-        '<span class="atag" style="background:'+A.color+'1c; color:'+A.color+';">'+A.nom+'</span>';
+      const pintar=()=>{ const on=view.done.includes(a.id);
+        b.className='act'+(on?' on':'');
+        b.innerHTML='<span class="cb">'+(on?'✓':'')+'</span>'+
+          '<span class="aname">'+(a.id===roca?'🪨 ':'')+esc(a.name)+'</span>'+
+          '<span class="atag" style="background:'+A.color+'1c; color:'+A.color+';">'+A.nom+'</span>';
+        if(a.id===roca && !on) b.style.borderColor='var(--blue)'; else b.style.borderColor=''; };
+      pintar();
+      // Se repinta solo el botón (sin render()) para no saltar el scroll.
       b.onclick=()=>{ const i=view.done.indexOf(a.id);
-        if(i>=0) view.done.splice(i,1); else view.done.push(a.id); render(); };
+        if(i>=0) view.done.splice(i,1); else view.done.push(a.id); pintar(); };
       list.appendChild(b);
     });
     c.querySelector('#n').onclick=()=>{view.step=2;render();};
     c.querySelector('#rec').onclick=async()=>{
-      const cur=state.logs[hoy];
-      if(cur&&cur.pm&&!confirm('Ya registraste tu noche hoy. ¿Reemplazarla por un día de recuperación? Se perderá lo registrado (gratitud, gobernadores).')) return;
-      state.logs[hoy]=(cur&&cur.am)?{am:cur.am,rec:true}:{rec:true};
-      await save(); view={name:'hoy'}; render();
+      const cur=state.logs[dia];
+      if(cur&&cur.pm&&!confirm('Ya registraste esa noche. ¿Reemplazarla por un día de recuperación? Se perderá lo registrado (gratitud, gobernadores).')) return;
+      state.logs[dia]=(cur&&cur.am)?{am:cur.am,rec:true}:{rec:true};
+      await save([dia]); view={name:'hoy'}; render();
       toast('Recuperación registrada. La racha se congela, no se rompe.');
     };
   } else if(step===2){
-    const c=el('<div class="card"><div class="secthead">Noche · 2 de 4 · Gratitud (Atracción)</div>'+
-      '<div class="q">Tres cosas de hoy que agradeces</div>'+
+    const g=view.grat||[];
+    const c=el('<div class="card"><div class="secthead">Noche · 2 de 3 · Gratitud (Atracción)</div>'+
+      '<div class="q">Tres cosas '+(esAyer?'de ayer':'de hoy')+' que agradeces</div>'+
       '<div class="sub">Eres un imán de tus pensamientos predominantes. Cierra el día apuntando al norte.</div>'+
       '<input type="text" id="g1" placeholder="Algo que salió bien hoy…">'+
       '<input type="text" id="g2" placeholder="Alguien o un gesto que aprecio…">'+
       '<input type="text" id="g3" placeholder="Un momento o aprendizaje del día…">'+
       '<button class="btn primary" id="n">Continuar</button></div>');
     app.appendChild(c);
+    ['g1','g2','g3'].forEach((id,i)=>{ c.querySelector('#'+id).value=g[i]||''; });
     c.querySelector('#n').onclick=()=>{
       view.grat=[c.querySelector('#g1').value.trim(),c.querySelector('#g2').value.trim(),c.querySelector('#g3').value.trim()].filter(Boolean);
       view.step=3; render();
     };
-  } else if(step===3){
-    const c=el('<div class="card"><div class="secthead">Noche · 3 de 4 · Gobernador 1</div>'+
-      '<div class="q">¿Paz mental hoy?</div><div class="scale" id="sc"></div>'+
-      '<div class="anchors">1–4 ansiedad constante · 5–6 funcional con ruido · 7–10 sereno y presente</div></div>');
-    app.appendChild(c);
-    scaleInto(c.querySelector('#sc'),v=>{view.paz=v;view.step=4;render();});
   } else {
-    const c=el('<div class="card"><div class="secthead">Noche · 4 de 4 · Gobernador 2</div>'+
-      '<div class="q">¿Energía hoy?</div><div class="scale" id="sc"></div>'+
-      '<div class="anchors">1–4 agotado · 5–6 alcanza sin sobra · 7–10 vitalidad plena</div></div>');
+    // Paz y energía en una sola pantalla: con los dos elegidos, el día se
+    // cierra solo (mismo número de toques que antes, una pantalla menos).
+    // Las anclas son las de siempre (regla 11).
+    const c=el('<div class="card"><div class="secthead">Noche · 3 de 3 · Tus gobernadores</div>'+
+      '<div class="q">¿Paz mental '+(esAyer?'ayer':'hoy')+'?</div><div class="scale" id="sp"></div>'+
+      '<div class="anchors">1–4 ansiedad constante · 5–6 funcional con ruido · 7–10 sereno y presente</div>'+
+      '<div class="q" style="margin-top:20px;">¿Energía '+(esAyer?'ayer':'hoy')+'?</div><div class="scale" id="se"></div>'+
+      '<div class="anchors">1–4 agotado · 5–6 alcanza sin sobra · 7–10 vitalidad plena</div>'+
+      '<div class="sub" id="hint" style="margin-top:14px; text-align:center;">Al elegir los dos, tu día se cierra.</div></div>');
     app.appendChild(c);
-    scaleInto(c.querySelector('#sc'),async v=>{
-      const total=actsOn(hoy).length;
-      state.logs[hoy]=state.logs[hoy]||{};
-      delete state.logs[hoy].rec; // rec y pm son excluyentes: un ritual completo ya no es día de recuperación
-      state.logs[hoy].pm={done:view.done.slice(),pct:total?view.done.length/total:null,grat:view.grat||[],paz:view.paz,ener:v};
-      await save(); view={name:'hoy'}; render();
-      toast('Día cerrado en positivo. Buenas noches.');
-    });
+    let cierre=null;
+    const cerrar=async()=>{
+      if(view.name!=='pm') return; // salió con "Volver" antes de que se cerrara
+      const total=actsOn(dia).length;
+      state.logs[dia]=state.logs[dia]||{};
+      delete state.logs[dia].rec; // rec y pm son excluyentes: un ritual completo ya no es día de recuperación
+      state.logs[dia].pm={done:view.done.slice(),pct:total?view.done.length/total:null,grat:view.grat||[],paz:view.paz,ener:view.ener};
+      await save([dia]); view={name:'hoy'}; render();
+      toast(esAyer?'Día de ayer cerrado. Buenas noches.':'Día cerrado en positivo. Buenas noches.');
+    };
+    const elegir=()=>{
+      clearTimeout(cierre);
+      if(view.paz && view.ener){ c.querySelector('#hint').textContent='Cerrando tu día…'; cierre=setTimeout(cerrar,600); }
+    };
+    scaleInto(c.querySelector('#sp'),view.paz,v=>{view.paz=v;elegir();});
+    scaleInto(c.querySelector('#se'),view.ener,v=>{view.ener=v;elegir();});
   }
 }
-function scaleInto(node,fn){
+// actual: valor ya elegido (o null). Marca la selección en el DOM sin render().
+function scaleInto(node,actual,fn){
   for(let i=1;i<=10;i++){
     const b=document.createElement('button');
     b.textContent=i;
+    b.setAttribute('aria-pressed', i===actual?'true':'false');
+    if(i===actual) b.classList.add('picked');
     b.onclick=()=>{
-      const all=node.querySelectorAll('button');
-      all.forEach(btn=>btn.classList.remove('picked'));
-      b.classList.add('picked');
-      setTimeout(()=>fn(i),180);
+      node.querySelectorAll('button').forEach(btn=>{ btn.classList.remove('picked'); btn.setAttribute('aria-pressed','false'); });
+      b.classList.add('picked'); b.setAttribute('aria-pressed','true');
+      fn(i);
     };
     node.appendChild(b);
   }
@@ -1308,7 +1407,7 @@ function renderMetas(){
     if(!metas.length) return;
     const abierto=!!view.open[b.id];
     const sec=el('<div class="card">'+
-      '<button style="background:none; width:100%; text-align:left; padding:0; display:flex; justify-content:space-between; align-items:center;">'+
+      '<button style="background:none; width:100%; text-align:left; padding:0; min-height:44px; display:flex; justify-content:space-between; align-items:center;">'+
       '<span><span class="secthead" style="margin:0; display:inline;">'+b.nom+'</span>'+
       ' <span style="font-size:11px; color:var(--muted);">· '+metas.length+'</span></span>'+
       '<span style="color:var(--muted); font-size:13px;">'+(abierto?'▾':'▸')+'</span></button>'+

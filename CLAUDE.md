@@ -115,10 +115,10 @@ tanto el límite de 1 MiB/doc de Firestore como resubir el historial
 completo en cada mutación nocturna; ver el detalle de esta decisión en
 `firebase-init.js`.
 
-**Invariante importante:** todas las mutaciones de `state.logs` hechas por
-`save()` tocan únicamente el día de hoy (ritual AM/PM, recuperación) — nunca
-un día pasado. `save()` explota esto para solo escribir el bucket del mes
-actual. **Única excepción:** importar un respaldo (`cloud.importMerge`), que
+**Invariante importante:** `save(dias)` escribe solo los días que se le
+pasan (por defecto, hoy) con `cloud.saveDay`, nunca el mes entero. Toda
+mutación toca hoy, salvo el ritual nocturno que cierra ayer antes de las 4:00,
+que llama `save([ayer])`. **Única excepción:** importar un respaldo (`cloud.importMerge`), que
 escribe días pasados con `mergeFields` por día y solo días que no existían.
 Cualquier otra edición retroactiva debe pasar por una vía equivalente, no por
 `save()`.
@@ -159,12 +159,21 @@ es la única fuente de verdad una vez migrado.
 
 ## Estructura de la app (SPA en index.html)
 
-- Navegación inferior: **Hoy** (Dashboard unificado) · **Ajustes** (se oculta en rituales).
+- Navegación inferior: **Hoy** · **⇄ Sustituir** · **Ajustes** · **Salir** (se oculta en rituales).
+  Salir pide confirmación: cerrar sesión borra caché y copias locales del dispositivo.
 - Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), ajustes, am (ritual mañana), pm (ritual noche), metas, acts, logros, review, datos (respaldo, importar, copias locales, borrado). Router simple en `render()`.
-- **Pantalla principal (Hoy):** Dashboard unificado con pulso (racha/récord/cumplimiento), medidores de gobernadores, accesos a rituales, meta principal ⭐, roca 🪨, acciones diarias y mapa de constancia (heatmap 4 semanas + enlace a revisión semanal).
+- **Pantalla principal (Hoy):** saludo + **tarjeta principal** en el primer pliegue: racha con su
+  estado en palabras (en juego / asegurada / congelada hoy), chips Mañana/Noche y **un solo CTA**
+  según `nextStep()` (mañana antes de las 15:00 sin AM · cerrar mi día · cerrar el día de ayer ·
+  día cerrado con "Editar mi noche"). Debajo: roca 🪨, gobernadores, meta ⭐, acciones y constancia.
 - **Ritual mañana (4 pasos con barra de progreso):** Responsabilidad → Afirmación (Creencia) → Visualización 30s de la meta ⭐ → Elegir roca 🪨 (Pareto 80/20 + Expectativa).
-- **Ritual noche (4 pasos con barra de progreso):** Acciones cumplidas → Gratitud x3 (Atracción con placeholders orientativos) → Paz mental (con feedback táctil) → Energía (con feedback táctil).
-- **Botón flotante "⇄ Sustituir"** (Ley de Sustitución): overlay con afirmación + un logro aleatorio como evidencia contra el miedo. Cuenta usos en `subs`.
+- **Ritual noche (3 pasos con barra de progreso):** Acciones cumplidas → Gratitud x3 (opcionales) →
+  Gobernadores: paz y energía en la misma pantalla, cada escala con sus anclas; al elegir ambas el día
+  se cierra solo tras 600 ms. Abrirlo con una noche ya registrada la precarga para editarla.
+- **Corte de medianoche:** antes de las 4:00 (`HORA_CORTE_NOCHE`), si ayer quedó sin noche ni
+  recuperación, el ritual nocturno cierra **ayer**. El día se fija al abrir el ritual (`openPM`), así
+  que cruzar la medianoche a mitad del ritual no lo mueve. Las fechas siguen siendo día local.
+- **"⇄ Sustituir"** en la barra inferior (Ley de Sustitución): overlay con afirmación + un logro aleatorio como evidencia contra el miedo. Cuenta usos en `subs`.
 - **Revisión semanal:** estado + balance por área + avance por meta + usos de Sustituir + reflexión rotativa (REFLEX: perdón, relaciones, 80/20, miedo, amor, dieta mental) + 3 preguntas. Retorno directo con `← Volver`.
 - Temas claro/oscuro vía `html[data-theme]` y variables CSS. TODO color nuevo
   debe usar variables (--card, --text, --blue, --heat-*, etc.), nunca hex fijo
