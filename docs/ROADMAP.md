@@ -1,7 +1,7 @@
 # Fénix · Scorecard y roadmap hacia calidad comercial
 
 > Fecha: 2026-11-18 · Base: `main` @ `17963bd` + cambios sin commitear en `index.html` y `firebase-init.js`.
-> Estado: **Iteración 1 aprobada el 2026-11-19. Iteración 2 terminada en la rama `iteracion-2-loop`, pendiente de tu OK.**
+> Estado: **Iteraciones 1 y 2 aprobadas. Iteración 3 terminada en la rama `iteracion-3-recompensa`, pendiente de tu OK.**
 
 ---
 
@@ -211,8 +211,8 @@ iteración 1 porque es un bug de pocas líneas con alto impacto.
 | Iteración | Estado | Puntajes que suben | Commit |
 |---|---|---|---|
 | 1 · Blindaje de datos | **Aprobada** | 9: 2→4 · 2: 2→3 | `ed26049` |
-| 2 · Loop diario | **Hecha, pendiente de OK** | 1: 3→4 · 7: 3→4 | ver abajo |
-| 3 · Recompensa | Propuesta | 5: 1→4 · 2: 3→4 | — |
+| 2 · Loop diario | **Aprobada** | 1: 3→4 · 7: 3→4 | `d1d63d0` |
+| 3 · Recompensa | **Hecha, pendiente de OK** | 5: 1→4 · 2: 3→4 · 6: 2→3 | ver abajo |
 | 4 · Balance de áreas | Propuesta | 3: 1→4 | — |
 | 5 · Sistema visual | Propuesta | 6: 2→4 · 7: 4→5 | — |
 | 6 · Revisión y notificaciones | Propuesta | 8: 3→4 · 4: 3→4 | — |
@@ -284,3 +284,38 @@ Sin errores de consola. Service worker subido a `fenix-v6-35`.
 menos de 2 min por ritual.
 
 **Sigue:** iteración 3, recompensa.
+
+---
+
+## Iteración 3 · Cierre (2026-11-19)
+
+**Qué cambió**
+
+| Antes | Después |
+|---|---|
+| Terminar un ritual mostraba un toast de 2 s | Pantalla de cierre: el fénix aparece, la racha sube con animación y una frase del método |
+| Ninguna celebración | Hitos a los 3, 7, 14, 30, 60 y 100 días. La primera vez en tu historia pasan a Logros |
+| El fénix solo estaba en el ícono | Fénix original en SVG en Hoy y en el cierre, en 4 etapas: Huevo, Cría, Joven y Fénix en llamas |
+| Volver tras días sin registro no tenía bienvenida | La llama se apaga a brasa y "vuelve a encenderse" con el primer ritual |
+| Sin hápticos | Vibración corta en Android. iOS no la permite en web |
+
+**Decisiones de diseño**
+- **Nada nuevo en el modelo de datos.** Etapa, llama e hitos se derivan de `logs`, así que no hubo
+  migración ni subió `schemaVersion`.
+- **La etapa nunca retrocede.** Cuenta días con ritual o recuperación en todo el historial. Lo que
+  refleja tu ritmo reciente es la llama, sin castigar el progreso acumulado.
+- **El cierre no suma toques.** Vuelve solo a Hoy, así que el conteo de la iteración 2 se mantiene.
+- **Regla 1.** Si esa noche paz o energía están por debajo de 5, el cierre solo dice "Mañana, lo mínimo basta".
+
+**Verificación.** 26 comprobaciones nuevas en Chromium móvil: etapas, hitos con y sin logro, hito no
+repetido el mismo día, logro sin duplicar, brasa y reencendido, recuperación, gobernador bajo, huevo
+en el onboarding y movimiento reducido. Las suites de las iteraciones 1 y 2 siguen en verde.
+Sin errores de consola. Service worker subido a `fenix-v6-36`.
+
+**Bug encontrado en el camino.** La clase `.star` de los botones ⭐ de metas aplicaba gris y 40 % de opacidad
+a cualquier elemento con esa clase. Las notas del cierre la usaban sin querer y ya no la usan.
+
+**No verificado todavía.** Cómo se siente la animación en tu iPhone, y si te gusta el fénix. El
+dibujo es simple y se puede pulir en la iteración 5, de sistema visual.
+
+**Sigue:** iteración 4, balance de áreas.

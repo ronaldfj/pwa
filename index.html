@@ -21,6 +21,7 @@
     --recov:#BFD8F2; --star:#E8940F;
     --heat-empty:#ECEAE4; --heat-partial:#D9D7D0; --heat-bad:#EFC5C5;
     --cb-border:#C9C7C1; --shadow:rgba(20,20,20,.03);
+    --fire1:#F2A33A; --fire2:#E0522B; --fire3:#FFD27A; --fx-eye:#3A2216; --fx-beak:#B8441E;
     --r:14px;
   }
   html[data-theme="dark"]{
@@ -31,6 +32,7 @@
     --recov:#3A5578; --star:#E5B454;
     --heat-empty:#242C3E; --heat-partial:#4A5670; --heat-bad:#6B3A3A;
     --cb-border:#5A6478; --shadow:rgba(0,0,0,.25);
+    --fire1:#F5B04D; --fire2:#E8643A; --fire3:#FFDB8A; --fx-eye:#2A1A10; --fx-beak:#C9552B;
   }
   *{box-sizing:border-box; margin:0; padding:0;}
   html{background:var(--bg);}
@@ -145,7 +147,36 @@
   .hstats b{color:var(--text); font-variant-numeric:tabular-nums;}
   .hdone{font-size:16px; font-weight:700; margin-top:12px;}
 
-  @media (prefers-reduced-motion: reduce){ *{transition:none !important;} }
+  /* Fénix */
+  .fxwrap{margin-left:auto; text-align:center; flex-shrink:0;}
+  .fxcap{font-size:10.5px; color:var(--muted); font-weight:600; margin-top:2px; white-space:nowrap;}
+  .fx{display:block; margin:0 auto; overflow:visible;}
+  .fx.tenue .cuerpo{filter:saturate(.5) brightness(.95);}
+  .fx.tenue .glow{opacity:.4;}
+  .fx.brasa .cuerpo{filter:grayscale(.85) brightness(.85); opacity:.65;}
+  .fx.brasa .glow{display:none;}
+  .fx .fl{transform-box:fill-box; transform-origin:50% 100%;}
+  .fx.viva .fl{animation:fxflick 1.6s ease-in-out infinite;}
+  .fx .ember{animation:fxember 2.4s ease-in-out infinite;}
+  @keyframes fxflick{0%,100%{transform:scaleY(1) scaleX(1);}50%{transform:scaleY(1.13) scaleX(.94);}}
+  @keyframes fxember{0%,100%{opacity:.35;}50%{opacity:1;}}
+  /* Pantalla de cierre de ritual */
+  .cierre{min-height:calc(100vh - 40px); display:flex; flex-direction:column; align-items:center; justify-content:center;
+    text-align:center; gap:8px; cursor:pointer; padding:0 8px;}
+  .ctitle{font-size:24px; font-weight:700; letter-spacing:-.01em; margin-top:6px;}
+  .cstreak{font-size:18px; font-weight:600; font-variant-numeric:tabular-nums;}
+  .cstreak span{display:inline-block;}
+  .cstreak .bump{animation:fxbump .5s ease-out; color:var(--fire2);}
+  .cnote{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:10px 14px; font-size:13.5px;
+    line-height:1.5; max-width:320px; margin-top:4px;}
+  .cnote.hl{border-color:var(--star);}
+  .pop{animation:fxpop .6s ease-out both;}
+  .cierre.grande .glow{animation:fxglow 1.8s ease-in-out infinite;}
+  @keyframes fxpop{0%{transform:scale(.6); opacity:0;}60%{transform:scale(1.07); opacity:1;}100%{transform:scale(1);}}
+  @keyframes fxbump{0%{transform:scale(1);}40%{transform:scale(1.45);}100%{transform:scale(1);}}
+  @keyframes fxglow{0%,100%{opacity:.7;}50%{opacity:1;}}
+
+  @media (prefers-reduced-motion: reduce){ *{transition:none !important; animation:none !important;} }
 </style>
 </head>
 <body>
@@ -522,9 +553,11 @@ const app=document.getElementById('app'), nav=document.getElementById('nav');
 function el(h){ const d=document.createElement('div'); d.innerHTML=h; return d; }
 function esc(s){ return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 function render(){
+  // timerId guarda tanto intervalos (visualización) como timeouts (cierre de
+  // ritual): clearInterval cancela ambos, comparten el mismo espacio de ids.
   if(timerId){ clearInterval(timerId); timerId=null; }
   app.innerHTML='';
-  const noChrome = view.name==='am'||view.name==='pm'||view.name==='login'||view.name==='onboarding';
+  const noChrome = view.name==='am'||view.name==='pm'||view.name==='login'||view.name==='onboarding'||view.name==='cierre';
   nav.style.display = noChrome ? 'none' : 'flex';
   if(view.name!=='login' && view.name!=='onboarding'){
     const t=tabOf(view.name);
@@ -532,7 +565,7 @@ function render(){
     document.getElementById('nv-aj').className = t==='ajustes'?'on':'';
   }
   ({hoy:renderHoy, ajustes:renderAjustes, am:renderAM, pm:renderPM,
-    metas:renderMetas, acts:renderActs, logros:renderLogros, review:renderReview, datos:renderDatos,
+    metas:renderMetas, acts:renderActs, logros:renderLogros, review:renderReview, datos:renderDatos, cierre:renderCierre,
     login:renderLogin, onboarding:renderOnboarding})[view.name]();
   window.scrollTo(0,0);
 }
@@ -702,7 +735,9 @@ function renderOnboarding(){
     c.querySelector('#skip').onclick=()=>{ view={name:'hoy'}; render(); };
   } else {
     const c=el('<div class="card">'+
+      '<div style="margin:-4px 0 4px;">'+fenixSVG(fenixEstado(todayStr()),96)+'</div>'+
       '<div class="voice" style="font-style:normal; font-weight:600; font-size:16px; padding-top:0;">¡Todo listo!</div>'+
+      '<div class="sub" style="text-align:center;">Este es tu fénix. Cada ritual lo hace crecer; el descanso también cuenta.</div>'+
       '<div class="sub" style="margin-top:10px; line-height:1.6;">Tu meta, tus acciones y tu primer paso ya están conectados. Así arranca — un día a la vez, sin quemarte.</div>'+
       '<button class="btn primary" id="am">Vivir mi ritual de mañana ahora →</button>'+
       '<button class="btn ghost" id="hoy">Ir a Hoy</button></div>');
@@ -741,7 +776,7 @@ function renderHoy(){
   }
 
   /* 1. Tarjeta principal: racha + el siguiente paso, en el primer pliegue */
-  const paso=nextStep(ahora), re=rachaEstado(hoy,s);
+  const paso=nextStep(ahora), re=rachaEstado(hoy,s), fx=fenixEstado(hoy);
   const ctas={
     am:{t:'☀️ Empezar mi mañana', sub:'4 pasos · cerca de 1 minuto', go:()=>{view={name:'am',step:1};render();},
       alt:{t:'🌙 Ir al ritual de la noche', go:openPM}},
@@ -752,7 +787,8 @@ function renderHoy(){
   const c0=ctas[paso];
   const hero=el('<div class="hero">'+
     '<div class="hrow"><span class="hfire" aria-hidden="true">🔥</span><span class="hnum">'+s+'</span>'+
-    '<span class="hlab">'+(s===1?'día':'días')+' de racha'+(re.t?'<br><b>'+re.t+'</b>':'')+'</span></div>'+
+    '<span class="hlab">'+(s===1?'día':'días')+' de racha'+(re.t?'<br><b>'+re.t+'</b>':'')+'</span>'+
+    '<span class="fxwrap">'+fenixSVG(fx,64)+'<div class="fxcap">'+esc(fx.etapa.nom)+'</div></span></div>'+
     '<div class="sub" style="margin-top:6px;">'+re.sub+'</div>'+
     '<div class="hchips"><span class="'+(L.am?'on':'')+'">☀️ Mañana'+(L.am?' ✓':'')+'</span>'+
     '<span class="'+(L.pm||L.rec?'on':'')+'">🌙 '+(L.rec?'Recuperación ✓':'Noche'+(L.pm?' ✓':''))+'</span></div>'+
@@ -1140,6 +1176,145 @@ function renderDatos(){
   };
 }
 
+/* ===== FÉNIX EVOLUTIVO Y CIERRE DE RITUAL =====
+   Todo se DERIVA de logs, nada se guarda (mismo espíritu que la regla #4):
+   - Etapa (crece, nunca retrocede): total de días con ritual o recuperación.
+     El descanso cuenta: es parte del método, no una pausa del progreso.
+   - Llama (vitalidad reciente): días desde el último registro. Se apaga a
+     brasa sin culpa y vuelve a encenderse con el primer ritual.
+   - Hitos de racha: se celebran en el ritual que hace subir la racha a uno
+     de HITOS; pasan a Logros solo la primera vez en el historial. */
+const ETAPAS=[
+  {min:0, id:'huevo', nom:'Huevo'},
+  {min:3, id:'cria', nom:'Cría'},
+  {min:14, id:'joven', nom:'Joven'},
+  {min:45, id:'fenix', nom:'Fénix en llamas'}
+];
+const HITOS=[3,7,14,30,60,100];
+function esHito(n){ return HITOS.includes(n) || (n>100 && n%100===0); }
+const LLAMA_TENUE_DIAS=2, LLAMA_BRASA_DIAS=7;
+// Diferencia en días entre dos claves yyyy-MM-dd locales. Date.UTC solo se usa
+// como aritmética sobre la clave (inmune a cambios de horario); el "día" sigue
+// siendo el local del usuario.
+function diasEntre(a,b){ const p=a.split('-').map(Number), q=b.split('-').map(Number);
+  return Math.round((Date.UTC(q[0],q[1]-1,q[2])-Date.UTC(p[0],p[1]-1,p[2]))/86400000); }
+function diaVivido(L){ return !!(L && (L.am||L.pm||L.rec)); }
+function fenixEstado(hoy){
+  const dias=Object.keys(state.logs).filter(d=>d<=hoy&&diaVivido(state.logs[d])).sort();
+  const n=dias.length;
+  let i=0; ETAPAS.forEach((e,k)=>{ if(n>=e.min) i=k; });
+  const gap=n?diasEntre(dias[n-1],hoy):null;
+  const llama=gap===null||gap<LLAMA_TENUE_DIAS?'viva':gap<LLAMA_BRASA_DIAS?'tenue':'brasa';
+  const sig=ETAPAS[i+1]||null;
+  return {n, i, etapa:ETAPAS[i], llama, sig, faltan:sig?sig.min-n:0};
+}
+
+let fxSeq=0;
+// Llama con la base en (x,y) apuntando hacia arriba, rotada a grados. La
+// rotación va en el <g> para que la animación CSS (en el path) no la pise.
+function llamaSVG(x,y,w,h,a,color,k){
+  return '<g transform="translate('+x+' '+y+') rotate('+a+')"><path class="fl" style="fill:'+color+'; animation-delay:-'+((k||0)*0.37%1.6).toFixed(2)+'s" d="M0 0 C'+(w/2)+' '+(-h*.35)+' '+(w*.35)+' '+(-h*.75)+' 0 '+(-h)+
+    ' C'+(-w*.35)+' '+(-h*.75)+' '+(-w/2)+' '+(-h*.35)+' 0 0Z"/></g>';
+}
+function fenixSVG(est,size){
+  const id='fx'+(++fxSeq), F1='var(--fire1)', F2='var(--fire2)', F3='var(--fire3)';
+  const body='url(#'+id+'b)', wing='url(#'+id+'w)';
+  const ojo=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" style="fill:var(--fx-eye)"/><circle cx="'+(x+r*.35)+'" cy="'+(y-r*.35)+'" r="'+(r*.35)+'" style="fill:var(--fire3)"/>';
+  const pico=(x,y,s)=>'<path d="M'+x+' '+y+' l'+(9*s)+' '+(2.5*s)+' l'+(-9*s)+' '+(3.5*s)+'z" style="fill:var(--fx-beak)"/>';
+  let g='';
+  const e=est.etapa.id;
+  if(e==='huevo'){
+    g+='<ellipse cx="60" cy="68" rx="28" ry="36" style="fill:'+body+'"/>'+
+      llamaSVG(50,74,9,14,-12,F1,1)+llamaSVG(69,60,7,11,14,F2,2)+llamaSVG(62,90,6,9,0,F1,3);
+    if(est.n>=2) g+='<path d="M42 52 l6 5 l5 -6 l6 6 l5 -5 l6 5 l6 -5" style="fill:none; stroke:var(--fire2); stroke-width:2; stroke-linecap:round; stroke-linejoin:round"/>';
+  } else if(e==='cria'){
+    g+=llamaSVG(53,54,8,14,-22,F1,1)+llamaSVG(60,52,9,19,0,F2,2)+llamaSVG(67,54,8,14,22,F1,3)+
+      '<ellipse cx="36" cy="80" rx="9" ry="14" transform="rotate(25 36 80)" style="fill:'+wing+'"/>'+
+      '<ellipse cx="84" cy="80" rx="9" ry="14" transform="rotate(-25 84 80)" style="fill:'+wing+'"/>'+
+      '<circle cx="60" cy="78" r="26" style="fill:'+body+'"/>'+ojo(68,72,3.6)+pico(76,77,1)+
+      '<path d="M52 103 v6 M68 103 v6" style="stroke:var(--fx-beak); stroke-width:3; stroke-linecap:round"/>';
+  } else if(e==='joven'){
+    [160,180,200].forEach((a,k)=>{ g+=llamaSVG(60,94,10,24-(k===1?0:5),a,k===1?F2:F1,k); });
+    [-62,-42,-22].forEach((a,k)=>{ g+=llamaSVG(47,72,11,32-k*5,a,k%2?F1:F2,k+3); });
+    [62,42,22].forEach((a,k)=>{ g+=llamaSVG(73,72,11,32-k*5,a,k%2?F1:F2,k+6); });
+    g+='<ellipse cx="60" cy="76" rx="19" ry="23" style="fill:'+body+'"/>'+
+      llamaSVG(58,36,7,12,-18,F2,9)+llamaSVG(64,35,7,14,8,F1,10)+
+      '<circle cx="63" cy="48" r="13" style="fill:'+body+'"/>'+ojo(68,46,2.9)+pico(75,48,.95);
+  } else {
+    // Cola acotada a la caja de 120: más larga se salía y tapaba la etiqueta.
+    [148,164,180,196,212].forEach((a,k)=>{ g+=llamaSVG(60,90,11,22+(k===2?8:k%2?4:0),a,k%2?F1:F2,k); });
+    [-104,-84,-64,-44,-26].forEach((a,k)=>{ g+=llamaSVG(50,66,12,44-Math.abs(k-1)*5,a,k%2?F1:F2,k+5); });
+    [104,84,64,44,26].forEach((a,k)=>{ g+=llamaSVG(70,66,12,44-Math.abs(k-1)*5,a,k%2?F1:F2,k+10); });
+    g+='<ellipse cx="60" cy="72" rx="16" ry="22" style="fill:'+body+'"/>'+
+      llamaSVG(55,32,7,15,-22,F2,15)+llamaSVG(61,30,8,19,0,F1,16)+llamaSVG(67,32,7,15,22,F2,17)+
+      '<circle cx="62" cy="43" r="12" style="fill:'+body+'"/>'+ojo(67,41,2.8)+pico(73,43,.95);
+  }
+  return '<svg class="fx '+est.llama+'" viewBox="0 0 120 120" width="'+size+'" height="'+size+'" role="img" aria-label="Tu fénix: '+esc(est.etapa.nom)+'">'+
+    '<defs><linearGradient id="'+id+'b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:'+F3+'"/><stop offset="1" style="stop-color:'+F1+'"/></linearGradient>'+
+    '<linearGradient id="'+id+'w" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:'+F1+'"/><stop offset="1" style="stop-color:'+F2+'"/></linearGradient>'+
+    '<radialGradient id="'+id+'g"><stop offset="0" style="stop-color:'+F3+'; stop-opacity:.55"/><stop offset="1" style="stop-color:'+F3+'; stop-opacity:0"/></radialGradient></defs>'+
+    '<circle class="glow" cx="60" cy="66" r="54" style="fill:url(#'+id+'g)"/>'+
+    '<g class="cuerpo">'+g+'</g>'+
+    (est.llama==='brasa'?'<circle class="ember" cx="60" cy="108" r="4" style="fill:var(--fire2)"/>':'')+
+    '</svg>';
+}
+
+// Foto del pulso antes de registrar un ritual, para comparar después.
+function pulso(){ const hoy=todayStr(); return {s:streak(hoy), rec:record(hoy), fx:fenixEstado(hoy)}; }
+const FRASES={
+  am:'Lo que esperas con confianza tiende a materializarse.',
+  pm:'Lo que agradeciste hoy se queda contigo.',
+  rec:'El descanso es parte del método.'
+};
+// Arma la celebración comparando antes/después y, si es un hito nuevo en el
+// historial, lo agrega a Logros (antes de save(), para guardar una sola vez).
+function prepararCierre(kind, antes, extra){
+  const hoy=todayStr(), s=streak(hoy), fx=fenixEstado(hoy);
+  const cel={kind, antes:antes.s, s, fx, extra:extra||{}, lineas:[]};
+  cel.sube = s>antes.s;
+  if(cel.sube && esHito(s)){
+    cel.hito=s;
+    const nombre='Racha de '+s+' días de rituales';
+    if(antes.rec<s && !state.logros.some(l=>l.startsWith(nombre))){
+      state.logros.push(nombre+' ('+fmtDateShort(hoy)+')'); cel.logro=true;
+    }
+  }
+  if(fx.i>antes.fx.i) cel.crece=fx.etapa.nom;
+  if(antes.fx.n>0 && antes.fx.llama!=='viva' && fx.llama==='viva') cel.reenciende=true;
+  return cel;
+}
+function mostrarCierre(cel){
+  try{ if(navigator.vibrate) navigator.vibrate(cel.hito||cel.crece?[30,60,40]:25); }catch(e){}
+  view={name:'cierre', cel}; render();
+}
+const CIERRE_MS=3200, CIERRE_HITO_MS=5200;
+function renderCierre(){
+  const c=view.cel, x=c.extra;
+  const titulo={am:'Mañana lista', pm:x.edit?'Noche actualizada':(x.ayer?'Día de ayer cerrado':'Día cerrado'), rec:'Descanso registrado'}[c.kind];
+  let linea='';
+  if(c.kind==='am') linea=x.roca?'Tu roca: <b>'+esc(x.roca)+'</b>. '+FRASES.am:FRASES.am;
+  else if(c.kind==='pm') linea='Buenas noches. '+FRASES.pm;
+  else linea=FRASES.rec+' Tu racha se conserva.';
+  const extras=[];
+  if(c.reenciende) extras.push('<div class="cnote">Tu fénix vuelve a encenderse. Qué bueno verte.</div>');
+  if(c.crece) extras.push('<div class="cnote hl">Tu fénix creció: ahora es <b>'+esc(c.crece)+'</b>.</div>');
+  if(c.hito) extras.push('<div class="cnote hl">Hito: <b>'+c.hito+' días seguidos</b>.'+(c.logro?' Lo sumamos a tus logros.':'')+'</div>');
+  // Regla 1: con un gobernador bajo, nunca empujar. Solo permiso para lo mínimo.
+  if(c.kind==='pm' && x.bajo) extras.push('<div class="cnote">Hoy fue pesado. Mañana, lo mínimo basta.</div>');
+  if(!c.crece && c.fx.sig && c.fx.faltan<=3) extras.push('<div class="sub">'+c.fx.faltan+' '+(c.fx.faltan===1?'día':'días')+' para que tu fénix sea '+esc(c.fx.sig.nom)+'.</div>');
+  const n=el('<div class="cierre'+(c.hito||c.crece?' grande':'')+'" role="status" aria-live="polite">'+
+    '<div class="pop">'+fenixSVG(c.fx,(c.hito||c.crece)?170:150)+'</div>'+
+    '<div class="ctitle">'+titulo+'</div>'+
+    '<div class="cstreak">🔥 <span id="cs">'+(c.sube?c.antes:c.s)+'</span> '+(c.s===1?'día':'días')+(c.sube?'':(c.kind==='rec'?' · congelada':' · asegurada'))+'</div>'+
+    '<div class="sub" style="max-width:300px;">'+linea+'</div>'+extras.join('')+
+    '<div class="sub" style="margin-top:22px; font-size:12px;">Toca para continuar</div></div>');
+  app.appendChild(n);
+  const salir=()=>{ if(view.name==='cierre'){ view={name:'hoy'}; render(); } };
+  n.firstChild.onclick=salir;
+  if(c.sube) setTimeout(()=>{ const cs=n.querySelector('#cs'); if(cs){ cs.textContent=c.s; cs.classList.add('bump'); } },650);
+  timerId=setTimeout(salir, c.hito||c.crece?CIERRE_HITO_MS:CIERRE_MS);
+}
+
 /* ===== RITUAL MATUTINO ===== */
 function renderAM(){
   const hoy=todayStr(), step=view.step||1;
@@ -1195,10 +1370,11 @@ function renderAM(){
       const fin=el('<button class="btn primary">Cerrar mi mañana</button>');
       list.appendChild(fin);
       fin.firstChild.onclick=async()=>{
+        const antes=pulso();
         state.logs[hoy]=state.logs[hoy]||{};
         state.logs[hoy].am={roca:null};
-        await save(); view={name:'hoy'}; render();
-        toast('Mañana completa.');
+        const cel=prepararCierre('am',antes);
+        await save(); mostrarCierre(cel);
       };
     }
     const orden=tocan.slice().sort((x,y)=>
@@ -1213,10 +1389,11 @@ function renderAM(){
         (g?'<div class="sub" style="margin-top:2px; font-size:11px;">→ '+esc(g.name)+(esP?' ⭐':'')+'</div>':'')+'</span>'+
         '<span class="atag" style="background:'+A.color+'1c; color:'+A.color+';">'+A.nom+'</span>';
       b.onclick=async()=>{
+        const antes=pulso();
         state.logs[hoy]=state.logs[hoy]||{};
         state.logs[hoy].am={roca:a.id};
-        await save(); view={name:'hoy'}; render();
-        toast('Mañana completa. Tu roca: '+a.name);
+        const cel=prepararCierre('am',antes,{roca:a.name});
+        await save(); mostrarCierre(cel);
       };
       list.appendChild(b);
     });
@@ -1273,9 +1450,10 @@ function renderPM(){
     c.querySelector('#rec').onclick=async()=>{
       const cur=state.logs[dia];
       if(cur&&cur.pm&&!confirm('Ya registraste esa noche. ¿Reemplazarla por un día de recuperación? Se perderá lo registrado (gratitud, gobernadores).')) return;
+      const antes=pulso();
       state.logs[dia]=(cur&&cur.am)?{am:cur.am,rec:true}:{rec:true};
-      await save([dia]); view={name:'hoy'}; render();
-      toast('Recuperación registrada. La racha se congela, no se rompe.');
+      const cel=prepararCierre('rec',antes);
+      await save([dia]); mostrarCierre(cel);
     };
   } else if(step===2){
     const g=view.grat||[];
@@ -1306,12 +1484,14 @@ function renderPM(){
     let cierre=null;
     const cerrar=async()=>{
       if(view.name!=='pm') return; // salió con "Volver" antes de que se cerrara
-      const total=actsOn(dia).length;
+      const total=actsOn(dia).length, antes=pulso();
+      const edit=!!(state.logs[dia]&&state.logs[dia].pm);
       state.logs[dia]=state.logs[dia]||{};
       delete state.logs[dia].rec; // rec y pm son excluyentes: un ritual completo ya no es día de recuperación
       state.logs[dia].pm={done:view.done.slice(),pct:total?view.done.length/total:null,grat:view.grat||[],paz:view.paz,ener:view.ener};
-      await save([dia]); view={name:'hoy'}; render();
-      toast(esAyer?'Día de ayer cerrado. Buenas noches.':'Día cerrado en positivo. Buenas noches.');
+      const cel=prepararCierre('pm',antes,{ayer:esAyer, edit,
+        bajo:view.paz<UMBRAL_GOV_RIESGO||view.ener<UMBRAL_GOV_RIESGO});
+      await save([dia]); mostrarCierre(cel);
     };
     const elegir=()=>{
       clearTimeout(cierre);

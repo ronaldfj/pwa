@@ -170,6 +170,16 @@ es la única fuente de verdad una vez migrado.
 - **Ritual noche (3 pasos con barra de progreso):** Acciones cumplidas → Gratitud x3 (opcionales) →
   Gobernadores: paz y energía en la misma pantalla, cada escala con sus anclas; al elegir ambas el día
   se cierra solo tras 600 ms. Abrirlo con una noche ya registrada la precarga para editarla.
+- **Cierre de ritual (`view.name==='cierre'`):** tras mañana, noche o recuperación se muestra el
+  fénix, la racha (con animación si sube), una frase del método y, si aplica, hito, crecimiento o
+  reencendido. Vuelve sola a Hoy en ~3 s o con un toque: **no agrega toques al ritual** (regla 10).
+  Con paz o energía < 5 esa noche solo dice "Mañana, lo mínimo basta" (regla 1).
+- **Fénix evolutivo (derivado, nunca almacenado):** etapa por total de días con `am`, `pm` o `rec`
+  (Huevo 0 · Cría 3 · Joven 14 · Fénix en llamas 45; nunca retrocede, el descanso cuenta). Llama por
+  días desde el último registro: viva (<2) · tenue (2–6) · brasa (7+), sin texto de culpa.
+- **Hitos de racha** 3, 7, 14, 30, 60, 100 y cada 100: se celebran en el ritual que hace subir la
+  racha a ese número. Se agregan a `logros` ("Racha de N días de rituales (fecha)") solo si el récord
+  previo era menor, es decir, la primera vez en el historial.
 - **Corte de medianoche:** antes de las 4:00 (`HORA_CORTE_NOCHE`), si ayer quedó sin noche ni
   recuperación, el ritual nocturno cierra **ayer**. El día se fija al abrir el ritual (`openPM`), así
   que cruzar la medianoche a mitad del ritual no lo mueve. Las fechas siguen siendo día local.
@@ -239,7 +249,8 @@ tras migrar — queda como respaldo pasivo.
 ## Qué NO hacer
 
 - No agregar gamificación de intensidad (rankings, castigos, recompensas por
-  hacer "más"). Se premia constancia sostenible, nunca intensidad.
+  hacer "más"). Se premia constancia sostenible, nunca intensidad. El fénix y
+  los hitos cuentan **días con ritual o descanso**, nunca cantidad de acciones.
 - No mostrar "Quemándose"/etiquetas de estado como badge permanente.
 - No agregar campos de captura al ritual sin quitar otros (techo de fricción).
 - No usar UTC para fechas de registro.
