@@ -200,7 +200,7 @@ es la única fuente de verdad una vez migrado.
 
 - Navegación inferior: **Hoy** · **Sustituir** · **Ajustes** · **Salir**, con íconos SVG propios (se oculta en rituales).
   Salir pide confirmación: cerrar sesión borra caché y copias locales del dispositivo.
-- Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), elegir (acciones de hoy, hasta 5 del menú), ajustes, am (ritual mañana), pm (ritual noche), metas, acts (el menú), logros, review, datos (respaldo, importar, copias locales, borrado). Router simple en `render()`.
+- Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), elegir (acciones de hoy, hasta 5 del menú), ajustes, am (ritual mañana), pm (ritual noche), metas, acts (el menú), logros, review, datos (respaldo, importar, copias locales, borrado), acerca (versión, leída del nombre de la caché del SW). Router simple en `render()`.
 - **Pantalla principal (Hoy):** saludo + **tarjeta principal** en el primer pliegue: racha con su
   estado en palabras (en juego / asegurada / congelada hoy), chips Mañana/Noche y **un solo CTA**
   según `nextStep()` (mañana antes de las 15:00 sin AM · cerrar mi día · cerrar el día de ayer ·
