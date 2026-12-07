@@ -1,4 +1,4 @@
-/* Ajustes: tema y accesos a metas, acciones, logros y datos. */
+/* Ajustes: tema y accesos a metas, acciones, logros, datos y Acerca de. */
 
 import { append, esc, navRow, plural, applyTheme } from '../ui/dom.js';
 import { go, render } from '../ui/router.js';
@@ -21,7 +21,8 @@ export function renderSettings(){
     { title: '⭐ Mis metas', sub: activeGoals().length + ' activas' + (achieved ? ' · ' + achieved + plural(achieved, ' lograda', ' logradas') : '') + ' · por horizonte', screen: 'metas' },
     { title: 'Mis acciones', sub: state.actions.length + ' en tu menú · eliges hasta 5 por día', screen: 'acts' },
     { title: 'Mis logros', sub: state.logros.length + ' de 100 · evidencia contra el miedo', screen: 'logros' },
-    { title: 'Tus datos', sub: 'respaldo, importar, copias locales y borrado', screen: 'datos' }
+    { title: 'Tus datos', sub: 'respaldo, importar, copias locales y borrado', screen: 'datos' },
+    { title: 'Acerca de Fénix', sub: 'versión y en qué se basa', screen: 'acerca' }
   ];
   rows.forEach(r => { append(navRow(r.title, r.sub)).firstChild.onclick = () => go(r.screen); });
 

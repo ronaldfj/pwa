@@ -17,12 +17,13 @@ import { renderActions } from '../views/actions.js';
 import { renderAchievements } from '../views/achievements.js';
 import { renderWeeklyReview } from '../views/weekly-review.js';
 import { renderYourData } from '../views/your-data.js';
+import { renderAbout } from '../views/about.js';
 
 const SCREENS = {
   login: renderLogin, onboarding: renderOnboarding,
   hoy: renderToday, elegir: renderChooseActions, am: renderMorning, pm: renderNight, cierre: renderRitualClose,
   ajustes: renderSettings, metas: renderGoals, acts: renderActions, logros: renderAchievements,
-  review: renderWeeklyReview, datos: renderYourData
+  review: renderWeeklyReview, datos: renderYourData, acerca: renderAbout
 };
 // Pantallas sin barra inferior: acceso, bienvenida y rituales (foco total).
 const WITHOUT_NAV = ['login', 'onboarding', 'am', 'pm', 'cierre'];
