@@ -1,45 +1,89 @@
-/* Mis acciones: el menú del que cada día se eligen hasta 5 (regla 5; se
-   eligen desde Hoy). El menú no tiene tope. Cada acción es diaria o de algunos
-   días, y sirve a una meta o es un hábito de vida. */
+/* Mis acciones: el plan de cada meta. Se documentan todas las que quieras,
+   agrupadas por meta (más los hábitos de vida). Las activas son las acciones
+   diarias; las guardadas esperan su momento. Regla 5: recomendado 3 activas,
+   desde la 6.ª se avisa (no se bloquea). */
 
-import { append, div, esc, toast, areaTag, areaOptions, backButton } from '../ui/dom.js';
+import { append, div, esc, toast, areaTag, areaOptions, backButton, plural } from '../ui/dom.js';
 import { go, view, render } from '../ui/router.js';
 import { state, save } from '../store.js';
 import { activeGoals, goalById, goalByName } from '../goals.js';
 import { AREAS, SUGGESTED_ACTIONS } from '../content.js';
 import { WEEK_ORDER, WEEKDAY_LETTERS, WEEKDAY_NAMES } from '../dates.js';
-import { frequencyText, MAX_ACTIONS_PER_DAY } from '../engine.js';
+import { frequencyText, isActive, RECOMMENDED_ACTIVE, MAX_ACTIVE } from '../engine.js';
 
-/** Al pasar de 5 en el menú, avisa dónde se eligen las de cada día. */
-function addToMenu(action){
-  state.actions.push(action);
-  if(state.actions.length === MAX_ACTIONS_PER_DAY + 1) toast('Agregada a tu menú. Las de cada día (hasta 5) las eliges desde Hoy.');
+const activeCount = () => state.actions.filter(isActive).length;
+
+/* ----- Activar y guardar (también lo usa Mis metas) ----- */
+
+/** Activa o guarda una acción. Pasar de 5 activas se permite, con un aviso amable. */
+export async function toggleActive(action){
+  if(isActive(action)) action.guardada = true;
+  else delete action.guardada;
+  await save();
+  render();
+  const n = activeCount();
+  if(!isActive(action)) toast('Guardada. Sigue en el plan de su meta.');
+  else if(n > MAX_ACTIVE) toast('Tienes ' + n + ' activas. Recomendado ' + RECOMMENDED_ACTIVE + ', máximo ' + MAX_ACTIVE + ': el método pide profundidad, no volumen. Tú decides.');
+  else toast('Activa: ya es parte de tus acciones diarias.');
 }
 
-export function renderActions(){
-  backButton(() => go('ajustes'));
-  const list = append('<div class="card"><div class="q">Mis acciones</div>' +
-    '<div class="sub">Este es tu menú: cada día eliges desde Hoy hasta 5 (recomendado 3). El método pide profundidad, no volumen. Idealmente al menos una apunta a tu meta principal ⭐. Cada acción puede ser diaria, semanal o de algunos días: solo se ofrece los días que le tocan.</div><div id="cur"></div></div>').querySelector('#cur');
-  state.actions.forEach(a => list.appendChild(view.edit === a.id ? actionEditor(a) : actionRow(a)));
+/** Botón "Activa / Guardada" de una acción. */
+export function activeToggleHTML(action){
+  const on = isActive(action);
+  return '<button class="tog' + (on ? ' on' : '') + '" aria-pressed="' + on + '" aria-label="' + (on ? 'Activa: tocar para guardar' : 'Guardada: tocar para activar') + '">' +
+    (on ? 'Activa' : 'Guardada') + '</button>';
+}
 
+/** Una acción nueva arranca activa solo si aún tienes menos de las recomendadas. */
+const startsActive = () => activeCount() < RECOMMENDED_ACTIVE;
+
+/* ----- Pantalla ----- */
+
+export function renderActions(){
+  backButton(() => go(view.from || 'ajustes'));
+  const n = activeCount();
+  append('<div class="card"><div class="q">Mis acciones</div>' +
+    '<div class="sub">El plan de cada meta: documenta todas las acciones que quieras. Las <b>activas</b> son tus acciones diarias; las <b>guardadas</b> esperan su momento y las activas cuando les toque.</div>' +
+    '<div class="sub" style="margin:0; color:' + (n > MAX_ACTIVE ? 'var(--warn)' : 'var(--text)') + ';"><b>' + n + plural(n, ' activa', ' activas') + '</b> · recomendado ' + RECOMMENDED_ACTIVE + ', máximo ' + MAX_ACTIVE + '. El método pide profundidad, no volumen.</div></div>');
+  actionGroups().forEach(renderGroup);
   renderAddAction();
   renderSuggestions();
 }
 
+/** Grupos por meta activa (⭐ primero, luego por plazo) y al final los hábitos de vida. */
+function actionGroups(){
+  const goals = activeGoals().slice().sort((x, y) => (y.principal - x.principal) || ((x.hor || 1) - (y.hor || 1)));
+  const groups = goals.map(g => ({ goal: g, actions: state.actions.filter(a => a.goalId === g.id) }))
+    .filter(group => group.actions.length);
+  const habits = state.actions.filter(a => !goals.some(g => g.id === a.goalId));
+  if(habits.length) groups.push({ goal: null, actions: habits });
+  return groups;
+}
+
+function renderGroup({ goal, actions }){
+  const active = actions.filter(isActive).length, saved = actions.length - active;
+  const title = goal ? (goal.principal ? '⭐ ' : '') + esc(goal.name) : 'Hábitos de vida';
+  const list = append('<div class="card"><div class="secthead" style="text-transform:none; letter-spacing:0; font-size:13px; color:var(--text);">' + title + '</div>' +
+    '<div class="sub" style="margin:-4px 0 4px; font-size:11.5px;">' + active + plural(active, ' activa', ' activas') + (saved ? ' · ' + saved + plural(saved, ' guardada', ' guardadas') : '') + '</div><div></div></div>')
+    .firstChild.lastChild;
+  actions.slice().sort((x, y) => isActive(y) - isActive(x))
+    .forEach(a => list.appendChild(view.edit === a.id ? actionEditor(a) : actionRow(a)));
+}
+
 function actionRow(action){
-  const goal = goalById(action.goalId);
   const row = document.createElement('div');
-  row.className = 'act';
-  row.innerHTML = '<span class="aname">' + esc(action.name) +
-    '<div class="sub" style="margin-top:2px; font-size:11.5px;">' +
-    (goal ? '→ ' + esc(goal.name) + (goal.principal ? ' ⭐' : '') : '<span style="color:var(--calm);">hábito de vida</span>') +
-    ' · ' + frequencyText(action) + '</div></span>' +
-    areaTag(AREAS[action.area]) +
+  row.className = 'act' + (isActive(action) ? '' : ' dim');
+  row.innerHTML = activeToggleHTML(action) +
+    '<span class="aname">' + esc(action.name) +
+    '<div class="sub" style="margin-top:2px; font-size:11.5px;">' + frequencyText(action) +
+    ' · <span style="color:' + AREAS[action.area].color + ';">' + AREAS[action.area].nom + '</span></div></span>' +
     '<button class="edit" aria-label="Editar">✎</button>' +
     '<button class="edit" aria-label="Quitar">✕</button>';
-  const [edit, remove] = row.querySelectorAll('button');
+  const [toggle, edit, remove] = row.querySelectorAll('button');
+  toggle.onclick = () => toggleActive(action);
   edit.onclick = () => { view.edit = action.id; render(); };
   remove.onclick = async () => {
+    if(!confirm('¿Quitar «' + action.name + '» del plan? Si solo no es su momento, mejor guárdala.')) return;
     state.actions = state.actions.filter(a => a.id !== action.id);
     await save();
     render();
@@ -65,15 +109,23 @@ function actionEditor(action){
 }
 
 function renderAddAction(){
-  const card = append('<div class="card"><div class="secthead">Agregar acción</div>' + actionFormHTML(null) +
+  // Desde Mis metas se llega con la meta ya elegida (view.goalId).
+  const preset = { name: '', area: (goalById(view.goalId) || {}).area || 'personal', goalId: view.goalId || null };
+  const card = append('<div class="card" id="add"><div class="secthead">Agregar acción</div>' + actionFormHTML(preset) +
+    '<label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13.5px;"><input type="checkbox" id="aon"' + (startsActive() ? ' checked' : '') + ' style="width:auto; margin:0;"> Activarla ahora (la harás a diario)</label>' +
     '<button class="btn primary" id="ok">Agregar</button></div>');
   wireActionForm(card);
+  if(view.goalId) setTimeout(() => card.scrollIntoView({ block: 'start' }), 0);
   card.querySelector('#ok').onclick = async () => {
     const data = readActionForm(card);
     if(!data) return;
-    addToMenu(applyActionData({ id: 'a' + Date.now() }, data));
+    const action = applyActionData({ id: 'a' + Date.now() }, data);
+    if(!card.querySelector('#aon').checked) action.guardada = true;
+    state.actions.push(action);
+    view.goalId = null;
     await save();
     render();
+    toast(action.guardada ? 'Guardada en el plan de su meta.' : 'Agregada a tus acciones diarias.');
   };
 }
 
@@ -87,9 +139,12 @@ function renderSuggestions(){
     button.innerHTML = '<span class="cb" style="border-style:dashed; color:var(--muted);">+</span><span class="aname">' + esc(s.name) + '</span>' + areaTag(AREAS[s.area]);
     button.onclick = async () => {
       const goal = s.goal ? goalByName(s.goal) : null;
-      addToMenu({ id: 'a' + Date.now(), name: s.name, area: s.area, goalId: goal ? goal.id : null });
+      const action = { id: 'a' + Date.now(), name: s.name, area: s.area, goalId: goal ? goal.id : null };
+      if(!startsActive()) action.guardada = true;
+      state.actions.push(action);
       await save();
       render();
+      toast(action.guardada ? 'Guardada en tu plan. Actívala cuando sea su momento.' : 'Agregada a tus acciones diarias.');
     };
     list.appendChild(button);
   });
@@ -97,7 +152,7 @@ function renderSuggestions(){
 
 /* ----- Formulario (agregar y editar) ----- */
 function actionFormHTML(action){
-  const v = action || { name: '', area: 'personal', goalId: null };
+  const v = action;
   const thisYear = activeGoals().filter(g => (g.hor || 1) <= 1), longer = activeGoals().filter(g => (g.hor || 1) > 1);
   const selected = id => id === v.goalId ? ' selected' : '';
   const goalOptions = '<option value="">— hábito de vida (sin meta) —</option>' +

@@ -12,7 +12,7 @@ import { goalById, mainGoal } from '../goals.js';
 import { AREAS, AREA_KEYS } from '../content.js';
 import { todayKey, addDays, MONTHS_SHORT, WEEKDAY_NAMES, elapsedText } from '../dates.js';
 import {
-  streak, record, diagnose, nextStep, fenixState, firstLogDay, actionsOn, availableOn, weekProgress, frequencyText,
+  streak, record, diagnose, nextStep, fenixState, firstLogDay, actionsOn, isActive, weekProgress, frequencyText,
   areaBalance, neglectedArea, neglectText, isGovernorAtRisk, BALANCE_WINDOW_DAYS, NIGHT_CUTOFF_HOUR,
   GOVERNOR_RISK, GOVERNOR_WARNING, TREND_RISK, TREND_WARNING
 } from '../engine.js';
@@ -179,7 +179,7 @@ function renderMainGoal(today){
   const goal = mainGoal();
   if(!goal) return;
   const years = goal.hor || 1;
-  const goalActions = state.actions.filter(a => a.goalId === goal.id);
+  const goalActions = state.actions.filter(a => a.goalId === goal.id && isActive(a));
   const progress = weekProgress(state.logs, state.actions, today, a => a.goalId === goal.id);
   const pct = progress.total ? Math.round(progress.done / progress.total * 100) : 0;
   const card = append('<button class="card" style="width:100%; text-align:left; display:block;">' +
@@ -190,17 +190,18 @@ function renderMainGoal(today){
     (goalActions.length
       ? '<div style="display:flex; justify-content:space-between; font-size:11px; color:var(--muted); margin-top:9px; margin-bottom:4px;">' +
         '<span>Avance esta semana</span><span>' + progress.done + ' de ' + progress.total + ' acciones</span></div>' + progressBar(pct)
-      : '<div class="sub" style="margin-top:8px; font-size:11.5px; color:var(--warn);">Ninguna acción diaria sirve a esta meta — la estrella está sin escalera. Toca para revisar.</div>') +
+      : '<div class="sub" style="margin-top:8px; font-size:11.5px; color:var(--warn);">Ninguna acción activa sirve a esta meta — la estrella está sin escalera. Toca para revisar.</div>') +
     '</button>');
   card.firstChild.onclick = () => go(goalActions.length ? 'metas' : 'acts');
 }
 
-/* ----- 6. Acciones de hoy (hasta 5 de tu menú) ----- */
+/* ----- 6. Acciones de hoy (las activas que tocan hoy) ----- */
 function renderTodayActions(today){
   const day = state.logs[today] || {};
   const done = (day.pm && day.pm.done) || [];
   const scheduled = actionsOn(state.actions, today, state.logs);
-  const others = availableOn(state.actions, today).length - scheduled.length;
+  const notToday = state.actions.filter(a => isActive(a) && !scheduled.includes(a)).length;
+  const saved = state.actions.filter(a => !isActive(a)).length;
   const card = append('<div class="card"><div class="secthead">Tus acciones de hoy</div><div id="al"></div></div>').firstChild;
   const list = card.querySelector('#al');
   if(!scheduled.length) list.appendChild(div('<div class="sub" style="margin:0;">Hoy no te toca ninguna acción. Día libre de acciones: tus rituales siguen contando.</div>'));
@@ -211,10 +212,13 @@ function renderTodayActions(today){
       '<span style="flex:1;">' + esc(a.name) + (a.days ? '<div class="sub" style="margin:0; font-size:11px;">' + frequencyText(a) + '</div>' : '') + '</span>' +
       areaTag(AREAS[a.area]) + '</div>'));
   });
-  // Con el día cerrado ya no se cambia: el cumplimiento de esa noche se midió contra estas.
-  if(day.pm || day.rec || !(others > 0 || scheduled.length > 1)) return;
-  if(others > 0) list.appendChild(div('<div class="sub" style="margin-top:6px; font-size:11.5px;">' + others + ' ' + plural(others, 'acción más', 'acciones más') + ' en tu menú para hoy.</div>'));
-  card.appendChild(div('<button class="btn ghost" id="choose" style="text-align:left; padding-left:0;">Elegir las de hoy</button>')).firstChild.onclick = () => go('elegir');
+  const notes = [];
+  if(notToday) notes.push(notToday + ' ' + plural(notToday, 'activa no toca', 'activas no tocan') + ' hoy');
+  if(saved) notes.push(saved + ' ' + plural(saved, 'guardada', 'guardadas') + ' en el plan de tus metas');
+  if(!notes.length) return;
+  const link = div('<button class="btn ghost" style="text-align:left; padding:6px 0 0; margin:0; font-size:11.5px; color:var(--muted);">' + notes.join(' · ') + ' ›</button>').firstChild;
+  link.onclick = () => go('acts', { from: 'hoy' });
+  card.appendChild(link);
 }
 
 /* ----- 7. Constancia: últimas 4 semanas ----- */

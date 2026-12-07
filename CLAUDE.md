@@ -63,10 +63,11 @@ El SDK modular de Firebase es la única dependencia (CDN, sin npm).
    solo corta la racha. Nunca castigar promedios con días faltantes.
 4. **La racha se CALCULA, nunca se almacena** como contador. Siempre derivada
    de `logs` (función `streak`).
-5. **Máximo 5 acciones por día** (recomendado 3). `actions` es un menú sin tope;
-   cada día tocan hasta 5, elegidas desde Hoy (`sel` del día). Ver "Acciones
-   del día" en El motor. El método pide profundidad, no volumen. No subir el
-   límite por día.
+5. **Acciones activas: recomendado 3, máximo 5.** `actions` es el plan de cada
+   meta y no tiene tope: se documentan todas, y cada una está **activa** (es
+   acción diaria) o **guardada** (espera su momento). Desde la 6.ª activa la app
+   **avisa pero no bloquea** (decisión del dueño, dic 2026). El aviso dice que el
+   método pide profundidad, no volumen; nunca culpa. No bajar el umbral del aviso.
 6. **Una sola meta principal (⭐) a la vez.** Marcar una desmarca la anterior.
    Alimenta la visualización matutina. Advertir si se marca una a >1 año.
 7. **Con menos de 5 noches registradas en 7 días: estado "calibrando"** —
@@ -101,11 +102,12 @@ Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests; no est�
   Noche con `pct: null` (no tocaba nada): cuenta para gobernadores, no para
   `cump`; si en toda la ventana `cump` es null, se trata como alto.
   (Pendiente replicar en `fenix_logic`.)
-- **Acciones del día (`actionsOn`):** las elegidas ese día (`sel`); si no eligió,
-  las de su última elección anterior que estén disponibles ese día (`days`);
-  si nunca eligió o ninguna está disponible, las primeras 5 disponibles. Elegir no
-  es un registro: un día con solo `sel` no cuenta para la racha ni el fénix
-  (`isLived`). (Pendiente replicar en `fenix_logic`.)
+- **Acciones del día (`actionsOn`):** las activas (`isActive`, sin `guardada`)
+  que tocan ese día según `days`. Una noche cerrada guarda las suyas en `sel`
+  (las del día más las que hiciste fuera de ellas) y desde entonces manda `sel`:
+  activar o guardar acciones después no cambia el historial. Un día con `sel` sin
+  noche (datos v3) no cuenta como registro para la racha ni el fénix (`isLived`).
+  (Pendiente replicar en `fenix_logic`.)
 - Cumplimiento alto: `cump >= 70`.
 - Riesgo: `paz7d < 5` OR `ener7d < 5` OR `tendencia ≤ −2`
   (tendencia solo si la semana previa tiene ≥5 registros; si no, null).
@@ -126,13 +128,14 @@ Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests; no est�
 ```
 users/{uid}                    // doc de perfil — se reescribe entero en cada save() (barato)
   {
-    schemaVersion: 3,            // ver "Esquema y migraciones"
+    schemaVersion: 4,            // ver "Esquema y migraciones"
     theme: 'light'|'dark',
     goals:   [{ id, name, area, why /*se muestra como "Propósito"*/, plan?,
                hor /*años: 1–10*/, principal, created?,
                lograda? | soltada? /*'yyyy-MM-dd': meta cerrada, nunca ⭐*/ }],
     actions: [{ id, name, area, goalId /*null = hábito de vida*/,
-                days? /*[getDay()], 0=dom; ausente = diaria*/ }],   // menú, sin tope
+                days? /*[getDay()], 0=dom; ausente = diaria*/,
+                guardada? /*true: en el plan, no es acción diaria*/ }],   // sin tope
     affirmations: [strings],     // + AFIRM_BASE (afirmaciones()); mañana rota por día, Sustituir baraja sin repetir
     logros: [strings],           // lista de victorias (meta: 100)
     subs: { 'yyyy-MM-dd': n }    // usos del botón Sustituir por día
@@ -140,7 +143,7 @@ users/{uid}                    // doc de perfil — se reescribe entero en cada 
 
 users/{uid}/logs/{yyyy-MM}     // un doc por mes, mapa de días adentro
   { 'yyyy-MM-dd': {
-      sel?: [actionIds],               // acciones elegidas para el día (≤5); se repiten hasta cambiarlas
+      sel?: [actionIds],               // acciones que tocaban esa noche (se guarda al cerrar la noche)
       rec?: true,                      // día de recuperación (excluyente con pm)
       am?:  { roca: actionId },        // ritual matutino
       pm?:  { done:[ids], pct /*null si ese día no tocaba ninguna acción*/,
@@ -200,18 +203,18 @@ es la única fuente de verdad una vez migrado.
 
 - Navegación inferior: **Hoy** · **Sustituir** · **Ajustes** · **Salir**, con íconos SVG propios (se oculta en rituales).
   Salir pide confirmación: cerrar sesión borra caché y copias locales del dispositivo.
-- Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), elegir (acciones de hoy, hasta 5 del menú), ajustes, am (ritual mañana), pm (ritual noche), metas, acts (el menú), logros, review, datos (respaldo, importar, copias locales, borrado), acerca (versión, leída del nombre de la caché del SW). Router simple en `render()`.
+- Vistas (`view.name`): hoy (dashboard principal con KPIs, gobernadores, rituales, foco, acciones y constancia), ajustes, am (ritual mañana), pm (ritual noche), metas (con el plan de cada meta), acts (acciones por meta: activas y guardadas), logros, review, datos (respaldo, importar, copias locales, borrado), acerca (versión, leída del nombre de la caché del SW). Router simple en `render()`.
 - **Pantalla principal (Hoy):** saludo + **tarjeta principal** en el primer pliegue: racha con su
   estado en palabras (en juego / asegurada / congelada hoy), chips Mañana/Noche y **un solo CTA**
   según `nextStep()` (mañana antes de las 15:00 sin AM · cerrar mi día · cerrar el día de ayer ·
   día cerrado con "Editar mi noche"). Debajo: roca 🪨, gobernadores, balance de áreas, meta ⭐, acciones y constancia.
-  En "Tus acciones de hoy", **Elegir las de hoy** abre `elegir` (hasta el cierre de la noche).
+  "Tus acciones de hoy" son las activas que tocan hoy; abajo, un enlace a Mis acciones con las guardadas.
 - **Ritual mañana (4 pasos con barra de progreso):** Responsabilidad → Afirmación (Creencia) → Visualización 30s de la meta ⭐ → Elegir roca 🪨 (Pareto 80/20 + Expectativa).
 - **Ritual noche (3 pasos con barra de progreso):** Acciones cumplidas → Gratitud x3 (opcionales) →
   Gobernadores: paz y energía en la misma pantalla, cada escala con sus anclas; al elegir ambas el día
   se cierra solo tras 600 ms. Abrirlo con una noche ya registrada la precarga para editarla.
-  En el paso 1, "+ Hice otra de mi menú" (cerrado por defecto, fuera del camino rápido) suma
-  al día una acción del menú hecha sin elegirla, sin pasar de 5 (se guarda en `sel`).
+  En el paso 1, "+ Hice otra acción de mis metas" (cerrado por defecto, fuera del camino
+  rápido) marca una guardada o una activa que no tocaba; cuenta para esa noche (va a `sel`).
 - **Cierre de ritual (`view.name==='cierre'`):** tras mañana, noche o recuperación se muestra el
   fénix, la racha (con animación si sube), una frase del método y, si aplica, hito, crecimiento o
   reencendido. Vuelve sola a Hoy en ~3 s o con un toque: **no agrega toques al ritual** (regla 10).
@@ -225,6 +228,10 @@ es la única fuente de verdad una vez migrado.
 - **Corte de medianoche:** antes de las 4:00 (`NIGHT_CUTOFF_HOUR`), si ayer quedó sin noche ni
   recuperación, el ritual nocturno cierra **ayer**. El día se fija al abrir el ritual (`openNightRitual`), así
   que cruzar la medianoche a mitad del ritual no lo mueve. Las fechas siguen siendo día local.
+- **Plan de cada meta:** en Mis metas, debajo de cada meta, sus acciones con el botón
+  Activa/Guardada (`toggleActive` en views/actions.js) y "+ Agregar acción a esta meta". Mis
+  acciones las agrupa por meta (⭐ primero) más "Hábitos de vida". Una acción nueva arranca
+  activa solo si hay menos de 3 activas.
 - **Cerrar una meta (Mis metas):** cada meta activa tiene un ✓ circular. Al tocarlo la meta queda
   `lograda` y se lanza la celebración a pantalla completa (`celebrateGoal` en ui/celebration.js, fuera del router: canvas
   propio sin librerías, colores de tokens, escenario siempre oscuro `--ember-*`/`--stage-*`): brasas

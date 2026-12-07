@@ -12,35 +12,29 @@ export const GOVERNOR_WARNING = 6.5;       // por debajo, sin llegar a riesgo = 
 export const TREND_RISK = -2;              // caída vs. semana previa que dispara riesgo
 export const TREND_WARNING = -1;           // caída menor: solo alerta visual
 const HIGH_COMPLETION = 70;         // % de cumplimiento en 7 días que cuenta como alto
-export const MAX_ACTIONS_PER_DAY = 5;      // regla 5: acciones de un mismo día (el menú no tiene tope)
+export const RECOMMENDED_ACTIVE = 3;       // regla 5: acciones activas recomendadas
+export const MAX_ACTIVE = 5;               // regla 5: desde aquí se avisa (no se bloquea)
 
 /* ----- Acciones de cada día ----- */
-// state.actions es el menú: no tiene tope. Cada día tocan hasta 5 (regla 5):
-// las elegidas ese día (`sel` del día); si no eligió, las de su última
-// elección; si nunca eligió, las primeras 5 que tocan por sus días.
+// state.actions es el plan de cada meta: tantas como quieras. Las activas son
+// las acciones diarias; las guardadas (`guardada: true`) esperan su momento.
 
-// action.days: días en que está disponible (numeración de Date.getDay, 0 = domingo).
+export function isActive(action){ return !action.guardada; }
+
+// action.days: días en que toca (numeración de Date.getDay, 0 = domingo).
 // Ausente = diaria; así las acciones creadas antes de este campo siguen igual.
 export function isScheduled(action, day){
   return !action.days || action.days.includes(weekdayOf(day));
 }
-/** Acciones del menú disponibles ese día según sus días. */
-export function availableOn(actions, day){
-  return actions.filter(a => isScheduled(a, day));
-}
-/** La elección más reciente en o antes de `day` ([ids]), o null si nunca eligió. */
-function lastSelection(logs, day){
-  let latest = null;
-  for(const d in logs) if(d <= day && logs[d].sel && (!latest || d > latest)) latest = d;
-  return latest ? logs[latest].sel : null;
-}
-/** Acciones que tocan ese día: el denominador de todo cumplimiento. */
+/**
+ * Acciones que tocan ese día: el denominador de todo cumplimiento. Una noche
+ * cerrada guarda las suyas (`sel`), así el historial no cambia al activar o
+ * guardar acciones después; si no, las activas que tocan ese día.
+ */
 export function actionsOn(actions, day, logs = {}){
-  const chosen = logs[day] && logs[day].sel;
-  if(chosen) return actions.filter(a => chosen.includes(a.id)).slice(0, MAX_ACTIONS_PER_DAY);
-  const available = availableOn(actions, day), last = lastSelection(logs, day);
-  const repeated = last ? available.filter(a => last.includes(a.id)) : [];
-  return (repeated.length ? repeated : available).slice(0, MAX_ACTIONS_PER_DAY);
+  const log = logs[day];
+  if(log && log.pm && log.sel) return actions.filter(a => log.sel.includes(a.id));
+  return actions.filter(a => isActive(a) && isScheduled(a, day));
 }
 /** 'diaria', 'semanal · lun' o '3× semana · lun, mié, vie'. */
 export function frequencyText(action){
@@ -203,15 +197,17 @@ export function areaBalance(logs, actions, today){
   const result = {};
   AREA_KEYS.forEach(key => {
     const areaActions = actions.filter(a => a.area === key);
-    result[key] = { key, actions: areaActions, ids: new Set(areaActions.map(a => a.id)),
+    // `actions`: las activas (lo que se muestra y se puede nombrar como descuidado);
+    // `ids`: todas, para leer bien las noches pasadas.
+    result[key] = { key, actions: areaActions.filter(isActive), ids: new Set(areaActions.map(a => a.id)),
       scheduledNights: 0, attendedNights: 0, lastDone: null, daysWithout: 0, missedNights: 0, ratio: null };
   });
-  const withActions = AREA_KEYS.map(k => result[k]).filter(r => r.actions.length);
+  const withActions = AREA_KEYS.map(k => result[k]).filter(r => r.ids.size);
   const attended = (r, day) => (day.pm.done || []).some(id => r.ids.has(id));
   const dayActions = new Map();   // día → ids que tocaban (se calcula una vez por día)
   const hadSomething = (r, d) => {
     if(!dayActions.has(d)) dayActions.set(d, new Set(actionsOn(actions, d, logs).map(a => a.id)));
-    return r.actions.some(a => dayActions.get(d).has(a.id));
+    return [...r.ids].some(id => dayActions.get(d).has(id));
   };
 
   for(let i = 0; i < BALANCE_WINDOW_DAYS; i++){

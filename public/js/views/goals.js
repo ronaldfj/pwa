@@ -1,5 +1,6 @@
 /* Mis metas: agrupadas por horizonte (solo "Este año" abierta por defecto),
-   una sola ⭐, editar, soltar, borrar, lograr (con celebración) y reabrir. */
+   una sola ⭐, editar, soltar, borrar, lograr (con celebración) y reabrir.
+   Debajo de cada meta, su plan: sus acciones activas y guardadas. */
 
 import { append, div, esc, toast, areaTag, areaOptions, backButton, plural } from '../ui/dom.js';
 import { go, view, render } from '../ui/router.js';
@@ -8,7 +9,8 @@ import { state, save } from '../store.js';
 import { activeGoals, isActiveGoal, mainGoal, closeGoal, reopenGoal } from '../goals.js';
 import { AREAS, HORIZONS, HORIZON_OPTIONS, horizonOf } from '../content.js';
 import { todayKey, formatDayShort, elapsedText } from '../dates.js';
-import { isGovernorAtRisk } from '../engine.js';
+import { isGovernorAtRisk, isActive } from '../engine.js';
+import { toggleActive, activeToggleHTML } from './actions.js';
 
 const yearsText = years => years + ' ' + plural(years, 'año', 'años');
 
@@ -44,7 +46,7 @@ function renderHorizon(horizon){
   if(!list) return;
   goals.forEach(g => {
     if(view.edit === g.id) list.appendChild(goalEditor(g));
-    else list.appendChild(goalRow(g));
+    else{ list.appendChild(goalRow(g)); list.appendChild(goalPlan(g)); }
   });
 }
 
@@ -67,6 +69,21 @@ function goalRow(goal){
   achieve.onclick = () => achieveGoal(goal, achieve);
   edit.onclick = () => { view.edit = goal.id; render(); };
   return row;
+}
+
+/** El plan de la meta: sus acciones (activas primero) y agregar otra. */
+function goalPlan(goal){
+  const plan = div('<div style="margin:-2px 0 10px 12px; padding-left:10px; border-left:2px solid var(--line);"></div>').firstChild;
+  state.actions.filter(a => a.goalId === goal.id).sort((x, y) => isActive(y) - isActive(x)).forEach(a => {
+    const row = div('<div style="display:flex; align-items:center; gap:9px; padding:4px 0; font-size:13px;">' + activeToggleHTML(a) +
+      '<span style="flex:1;' + (isActive(a) ? '' : ' color:var(--muted);') + '">' + esc(a.name) + '</span></div>').firstChild;
+    row.querySelector('button').onclick = () => toggleActive(a);
+    plan.appendChild(row);
+  });
+  const add = div('<button class="btn ghost" style="text-align:left; padding:6px 0; margin:0; font-size:13px;">+ Agregar acción a esta meta</button>').firstChild;
+  add.onclick = () => go('acts', { goalId: goal.id, from: 'metas' });
+  plan.appendChild(add);
+  return plan;
 }
 
 /** Marca o desmarca la ⭐; marcar una desmarca las demás (regla 6). */

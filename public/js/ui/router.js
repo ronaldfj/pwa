@@ -7,7 +7,6 @@ import { closeCelebration } from './celebration.js';
 import { renderLogin } from '../views/login.js';
 import { renderOnboarding } from '../views/onboarding.js';
 import { renderToday } from '../views/today.js';
-import { renderChooseActions } from '../views/choose-actions.js';
 import { renderMorning } from '../views/morning-ritual.js';
 import { renderNight } from '../views/night-ritual.js';
 import { renderRitualClose } from '../views/ritual-close.js';
@@ -21,14 +20,14 @@ import { renderAbout } from '../views/about.js';
 
 const SCREENS = {
   login: renderLogin, onboarding: renderOnboarding,
-  hoy: renderToday, elegir: renderChooseActions, am: renderMorning, pm: renderNight, cierre: renderRitualClose,
+  hoy: renderToday, am: renderMorning, pm: renderNight, cierre: renderRitualClose,
   ajustes: renderSettings, metas: renderGoals, acts: renderActions, logros: renderAchievements,
   review: renderWeeklyReview, datos: renderYourData, acerca: renderAbout
 };
 // Pantallas sin barra inferior: acceso, bienvenida y rituales (foco total).
 const WITHOUT_NAV = ['login', 'onboarding', 'am', 'pm', 'cierre'];
 // Qué pestaña de la barra se marca en cada pantalla.
-const TODAY_TAB_SCREENS = ['hoy', 'elegir', 'am', 'pm', 'review'];
+const TODAY_TAB_SCREENS = ['hoy', 'am', 'pm', 'review'];
 
 export let view = { name: 'login' };
 

@@ -8,7 +8,7 @@ import { state } from '../store.js';
 import { goalById } from '../goals.js';
 import { AREAS, AREA_KEYS, WEEK_STATES, WEEKLY_REFLECTIONS } from '../content.js';
 import { todayKey, addDays } from '../dates.js';
-import { diagnose, weekProgress, areaBalance, neglectedArea, neglectText } from '../engine.js';
+import { diagnose, weekProgress, areaBalance, neglectedArea, neglectText, isActive } from '../engine.js';
 
 const lastSevenDays = today => Array.from({ length: 7 }, (_, i) => addDays(today, -i));
 const percent = p => p.total ? Math.round(p.done / p.total * 100) : 0;
@@ -49,7 +49,7 @@ function renderAreaBalance(today){
     (neglected ? '<div class="sub" style="margin:0 0 4px; font-size:12px;"><b style="color:' + AREAS[neglected.key].color + ';">' + AREAS[neglected.key].nom + '</b>: ' + neglectText(neglected) + '.</div>' : '') +
     '<div id="bl"></div></div>').querySelector('#bl');
   AREA_KEYS.forEach(k => {
-    const area = AREAS[k], areaActions = state.actions.filter(a => a.area === k);
+    const area = AREAS[k], areaActions = state.actions.filter(a => a.area === k && isActive(a));
     const progress = weekProgress(state.logs, state.actions, today, a => a.area === k);
     const value = !areaActions.length ? 'sin acción' : (progress.total ? percent(progress) + '%' : '—');
     list.appendChild(div('<div style="margin-top:9px;"><div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">' +
@@ -65,7 +65,7 @@ function renderSubstituteUse(today){
 }
 
 function renderGoalProgress(today){
-  const withGoal = state.actions.filter(a => a.goalId);
+  const withGoal = state.actions.filter(a => a.goalId && isActive(a));
   if(!withGoal.length) return;
   const goalIds = [...new Set(withGoal.map(a => a.goalId))];
   const list = append('<div class="card"><div class="secthead">Avance hacia tus metas · 7 días</div><div id="av"></div></div>').querySelector('#av');

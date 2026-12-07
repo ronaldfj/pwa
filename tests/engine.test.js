@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   streak, record, winStats, diagnose, isGovernorAtRisk, nightDay, nextStep, weekProgress,
   areaBalance, neglectedArea, fenixState, isMilestone, frequencyText, isScheduled,
-  actionsOn, isLived, firstLogDay
+  actionsOn, isActive, isLived, firstLogDay
 } from '../public/js/engine.js';
 import { addDays, daysBetween, todayKey } from '../public/js/dates.js';
 import { affirmationPool, affirmationOfDay } from '../public/js/affirmations.js';
@@ -83,18 +83,26 @@ test('acciones semanales: solo cuentan los días que les tocan', () => {
   assert.deepEqual(weekProgress(logs, [weekly], TODAY), { done: 1, total: 1 });
 });
 
-test('acciones del día: hasta 5 del menú; la elección se repite hasta cambiarla (regla 5)', () => {
-  const menu = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ id }));
+test('acciones del día: las activas que tocan ese día; las guardadas no (regla 5)', () => {
+  const plan = [{ id: 'a' }, { id: 'b', guardada: true }, { id: 'm', days: [1] }, { id: 'c' }, { id: 'd' }, { id: 'e' }, { id: 'f' }];
   const ids = list => list.map(a => a.id).join('');
-  assert.equal(ids(actionsOn(menu, TODAY)), 'abcde');   // nunca eligió: las primeras 5
-  const logs = { [addDays(TODAY, -2)]: { sel: ['f', 'g'] } };
-  assert.equal(ids(actionsOn(menu, TODAY, logs)), 'fg');   // se repite la última elección
-  assert.equal(ids(actionsOn(menu, addDays(TODAY, -3), logs)), 'abcde');   // no afecta días anteriores
-  logs[TODAY] = { sel: ['a', 'zz'] };   // acción borrada: se ignora
-  assert.equal(ids(actionsOn(menu, TODAY, logs)), 'a');
-  const mondayOnly = [{ id: 'm', days: [1] }, { id: 'x' }];
-  const chosenMonday = { [TODAY]: { sel: ['m'] } };
-  assert.equal(ids(actionsOn(mondayOnly, addDays(TODAY, 1), chosenMonday)), 'x');   // la repetida no está disponible
+  assert.equal(ids(actionsOn(plan, TODAY)), 'amcdef');   // lunes; más de 5 activas se permite (solo se avisa)
+  assert.equal(ids(actionsOn(plan, addDays(TODAY, 1))), 'acdef');
+  assert.equal(isActive(plan[1]), false);
+});
+
+test('una noche cerrada conserva sus acciones aunque después se activen o guarden otras', () => {
+  const plan = [{ id: 'a', guardada: true }, { id: 'b' }];
+  const logs = { [TODAY]: { sel: ['a'], ...night(7, 7, 1, ['a']) }, [addDays(TODAY, -1)]: { sel: ['a'] } };
+  assert.equal(actionsOn(plan, TODAY, logs).map(a => a.id).join(''), 'a');
+  assert.equal(actionsOn(plan, addDays(TODAY, -1), logs).map(a => a.id).join(''), 'b');   // sin noche, `sel` no cuenta
+});
+
+test('migración v4: la última elección diaria pasa a ser las activas', () => {
+  const profile = { schemaVersion: 3, actions: [{ id: 'a' }, { id: 'b' }, { id: 'c', guardada: true }],
+    logs: { '2026-12-01': { sel: ['b'] }, '2026-12-05': { sel: ['a', 'c'] } } };
+  migrateProfile(profile);
+  assert.deepEqual(profile.actions.map(isActive), [true, false, true]);
 });
 
 test('un día con solo la elección de acciones no es un registro', () => {
@@ -105,7 +113,7 @@ test('un día con solo la elección de acciones no es un registro', () => {
   assert.equal(firstLogDay({ [addDays(TODAY, -9)]: { sel: ['a'] }, [TODAY]: night() }), TODAY);
 });
 
-test('avance de la semana: cuenta contra las acciones elegidas', () => {
+test('avance de la semana: cuenta contra las acciones de cada noche', () => {
   const menu = [{ id: 'a', goalId: 'g' }, { id: 'b', goalId: 'g' }, { id: 'c' }];
   const logs = { [TODAY]: { sel: ['a', 'c'], ...night(7, 7, 1, ['a', 'c']) } };
   assert.deepEqual(weekProgress(logs, menu, TODAY, a => a.goalId === 'g'), { done: 1, total: 1 });

@@ -7,7 +7,7 @@
    súmalo a SHELL. "Acerca de" muestra la versión leyendo este nombre
    (fenix-v7-N → 7.N): conserva ese formato. */
 
-const CACHE = 'fenix-v7-3';
+const CACHE = 'fenix-v7-4';
 const SHELL = [
   './', './index.html', './manifest.webmanifest', './css/styles.css',
   './icons/icon-192.png', './icons/icon-512.png', './icons/fenix-icon.svg',
@@ -15,7 +15,7 @@ const SHELL = [
   './js/device.js', './js/engine.js', './js/firebase.js', './js/goals.js', './js/local-backups.js',
   './js/migrations.js', './js/store.js',
   './js/ui/area-wheel.js', './js/ui/celebration.js', './js/ui/dom.js', './js/ui/fenix-art.js', './js/ui/router.js',
-  './js/views/about.js', './js/views/achievements.js', './js/views/actions.js', './js/views/choose-actions.js', './js/views/goals.js', './js/views/login.js',
+  './js/views/about.js', './js/views/achievements.js', './js/views/actions.js', './js/views/goals.js', './js/views/login.js',
   './js/views/morning-ritual.js', './js/views/night-ritual.js', './js/views/onboarding.js',
   './js/views/ritual-close.js', './js/views/settings.js', './js/views/substitute.js', './js/views/today.js',
   './js/views/weekly-review.js', './js/views/your-data.js'
