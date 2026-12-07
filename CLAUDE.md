@@ -16,12 +16,41 @@ de vida). Tesis del producto: **éxito sostenible sin burnout** — la app es la
 - **Multiusuario.** Cada persona tiene su propia cuenta (Firebase
   Authentication: email/contraseña o Google) y su propio historial,
   aislado del resto por `firestore.rules`. Sin analítica de terceros.
-- Dos archivos, sin build step: `index.html` (motor + toda la UI + router)
-  y `firebase-init.js` (SDK de Firebase, auth y capa de datos, cargado
-  como módulo ES nativo vía `<script type="module">`). No agregar un
-  tercer archivo de JS sin una razón equivalente a la que justificó este.
+- Sin build step: módulos ES nativos en `public/` (ver "Estructura de
+  archivos"). El navegador los carga tal cual; no hay bundler ni npm install.
 - Hosting: Firebase Hosting. Backend: Firestore (plan Blaze) — ver
   "Modelo de datos" y "Autenticación y sesión" más abajo.
+
+## Estructura de archivos
+
+```
+public/                  lo único que se publica (Firebase Hosting)
+  index.html             solo el esqueleto: #app, barra inferior, toast
+  css/styles.css         tokens de color (ambos temas) y estilos
+  js/app.js              arranque: sesión, barra inferior, service worker
+  js/firebase.js         ÚNICO módulo que habla con el SDK (auth + `cloud`)
+  js/store.js            `state`, `session`, loadAccount(), save(), copias locales
+  js/engine.js           motor del método: funciones puras, con tests
+  js/content.js          textos y catálogos: áreas, afirmaciones, estados…
+  js/migrations.js       SCHEMA_VERSION y migraciones del perfil
+  js/goals.js            consultas de metas, cerrar y reabrir
+  js/backup.js           exportar, validar e importar respaldos
+  js/affirmations.js     afirmación del día y bolsa de Sustituir
+  js/dates.js            día local 'yyyy-MM-dd' y formatos de fecha
+  js/local-backups.js    copias locales (IndexedDB)
+  js/device.js           PWA anclada, vibración
+  js/ui/                 router, utilidades de DOM, fénix, rueda, celebración
+  js/views/              una pantalla por archivo (hoy, rituales, metas…)
+  sw.js, manifest.webmanifest, icons/
+tests/                   tests del motor (node:test, sin dependencias)
+tools/contraste.py       verificación de contraste AA de los tokens
+docs/                    roadmap histórico y estándares de código
+```
+
+Capas: `views` → `store`/`goals`/`engine` → `firebase`. El motor y el
+contenido no importan nada del navegador (por eso se prueban en Node).
+Las vistas arman HTML como texto: todo dato del usuario pasa por `esc()`.
+El SDK modular de Firebase es la única dependencia (CDN, sin npm).
 
 ## Reglas NO negociables (el método hecho código)
 
@@ -54,16 +83,18 @@ de vida). Tesis del producto: **éxito sostenible sin burnout** — la app es la
 `state.logs` se reconstruye en memoria desde Firestore (merge de los buckets
 mensuales, ver "Modelo de datos") antes de que el motor lo toque —
 `streak()`, `record()`, `winStats()` y `diagnose()` nunca deben llamarse
-antes de que `cloud.attach()` haya resuelto (ver "Autenticación y sesión").
+antes de que `loadAccount()` (store.js) haya resuelto (ver "Autenticación y sesión").
 
 ## El motor (umbral por umbral)
 
-Ubicación: funciones `streak`, `record`, `winStats`, `diagnose` en index.html.
-Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests).
+Ubicación: `public/js/engine.js`, funciones puras que reciben `logs` y
+`actions` (sin DOM ni Firestore). Tests en `tests/engine.test.js` (`npm test`):
+todo cambio al motor lleva su test.
+Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests; no está en este repo).
 
 - Ventana: 7 días calendario. Solo noches con `pm` cuentan.
 - `cump` = promedio de `pct` diario × 100, redondeado. `pct` = acciones
-  cumplidas / acciones que tocaban ese día (`actsOn`, según `days`).
+  cumplidas / acciones que tocaban ese día (`actionsOn`, según `days`).
   Una acción semanal no cuenta como incumplida los días que no le tocan.
   Noche con `pct: null` (no tocaba nada): cuenta para gobernadores, no para
   `cump`; si en toda la ventana `cump` es null, se trata como alto.
@@ -80,7 +111,7 @@ Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests).
   **Hoy todavía vacío no corta**: el día no ha terminado, así que `streak(hoy)`
   arranca desde ayer si hoy no tiene registro (si no, cada mañana se veía 0).
   (Pendiente replicar en `fenix_logic`.)
-- Fechas: SIEMPRE día local del usuario, clave `yyyy-MM-dd` (`todayStr`).
+- Fechas: SIEMPRE día local del usuario, clave `yyyy-MM-dd` (`todayKey` en dates.js).
   Nunca usar UTC/timestamps para el "día".
 
 ## Modelo de datos (Firestore)
@@ -108,15 +139,14 @@ users/{uid}/logs/{yyyy-MM}     // un doc por mes, mapa de días adentro
               grat:[3 strings], paz:1-10, ener:1-10 }
   }, ... }
 ```
-El cliente (`firebase-init.js`, objeto `cloud`) arma `state.logs` haciendo
+El cliente (`firebase.js`, objeto `cloud`) arma `state.logs` haciendo
 merge de todos los buckets mensuales cargados en un único objeto plano
 `{'yyyy-MM-dd': {...}}` — la misma forma que el motor siempre esperó. Se
 usan buckets mensuales (no un doc único, no un doc por día) para evitar
 tanto el límite de 1 MiB/doc de Firestore como resubir el historial
-completo en cada mutación nocturna; ver el detalle de esta decisión en
-`firebase-init.js`.
+completo en cada mutación nocturna.
 
-**Invariante importante:** `save(dias)` escribe solo los días que se le
+**Invariante importante:** `save(days)` (store.js) escribe solo los días que se le
 pasan (por defecto, hoy) con `cloud.saveDay`, nunca el mes entero. Toda
 mutación toca hoy, salvo el ritual nocturno que cierra ayer antes de las 4:00,
 que llama `save([ayer])`. **Única excepción:** importar un respaldo (`cloud.importMerge`), que
@@ -124,7 +154,7 @@ escribe días pasados con `mergeFields` por día y solo días que no existían.
 Cualquier otra edición retroactiva debe pasar por una vía equivalente, no por
 `save()`.
 
-**Cuenta nueva solo si el servidor lo confirma.** `cloud.attach()` no acepta
+**Cuenta nueva solo si el servidor lo confirma.** `cloud.attach()` (firebase.js) no acepta
 un "perfil no existe" ni un historial vacío que vengan de la caché local:
 los confirma con `getDocFromServer`/`getDocsFromServer`, y si no puede,
 falla y la app muestra un error sin escribir nada. Sin esto, entrar con red
@@ -132,8 +162,8 @@ mala tras cerrar sesión (que borra la caché) guardaba un perfil vacío que
 pisaba el real al reconectar.
 
 ### Esquema y migraciones
-- `SCHEMA_VERSION` y `MIGRACIONES` en index.html. Cada migración lleva el
-  perfil de N-1 a N y debe ser idempotente. `load()` corre `migrateProfile()`.
+- `SCHEMA_VERSION` y `MIGRATIONS` en migrations.js. Cada migración lleva el
+  perfil de N-1 a N y debe ser idempotente. `loadAccount()` corre `migrateProfile()`.
 - Antes de migrar se guarda una copia local ("antes de migrar a vN").
 - Todo cambio al modelo de datos sube `SCHEMA_VERSION` y agrega su migración.
 
@@ -151,14 +181,14 @@ pisaba el real al reconectar.
   una copia local, que permite restaurar hasta cerrar sesión.
 
 Áreas fijas (Sistema MP3 del dueño): espiritual, familiar, fisica,
-financiera, profesional, personal — con sus colores en `AREAS`.
+financiera, profesional, personal — con sus colores en `AREAS` (content.js).
 
 `localStorage['fenix-v2']` es una **clave legada**: solo se lee como
 origen de la migración automática de un dispositivo al primer login (ver
 "Migración de localStorage a Firestore") y nunca se borra sola. Firestore
 es la única fuente de verdad una vez migrado.
 
-## Estructura de la app (SPA en index.html)
+## Estructura de la app (SPA)
 
 - Navegación inferior: **Hoy** · **Sustituir** · **Ajustes** · **Salir**, con íconos SVG propios (se oculta en rituales).
   Salir pide confirmación: cerrar sesión borra caché y copias locales del dispositivo.
@@ -181,40 +211,40 @@ es la única fuente de verdad una vez migrado.
 - **Hitos de racha** 3, 7, 14, 30, 60, 100 y cada 100: se celebran en el ritual que hace subir la
   racha a ese número. Se agregan a `logros` ("Racha de N días de rituales (fecha)") solo si el récord
   previo era menor, es decir, la primera vez en el historial.
-- **Corte de medianoche:** antes de las 4:00 (`HORA_CORTE_NOCHE`), si ayer quedó sin noche ni
-  recuperación, el ritual nocturno cierra **ayer**. El día se fija al abrir el ritual (`openPM`), así
+- **Corte de medianoche:** antes de las 4:00 (`NIGHT_CUTOFF_HOUR`), si ayer quedó sin noche ni
+  recuperación, el ritual nocturno cierra **ayer**. El día se fija al abrir el ritual (`openNightRitual`), así
   que cruzar la medianoche a mitad del ritual no lo mueve. Las fechas siguen siendo día local.
 - **Cerrar una meta (Mis metas):** cada meta activa tiene un ✓ circular. Al tocarlo la meta queda
-  `lograda` y se lanza la celebración a pantalla completa (`celebrarMeta`, fuera del router: canvas
+  `lograda` y se lanza la celebración a pantalla completa (`celebrateGoal` en ui/celebration.js, fuera del router: canvas
   propio sin librerías, colores de tokens, escenario siempre oscuro `--ember-*`/`--stage-*`): brasas
   que se juntan en el check → explosión → bola de fuego que sube → sus brasas trazan un ✓ de fuego.
   Muestra el propósito ("Tu propósito era… Lo cumpliste"), días desde `created` y un botón Deshacer.
-  Respeta `prefers-reduced-motion`; sonido Web Audio con `audioSession` 'ambient'. Con `govEnRiesgo`
+  Respeta `prefers-reduced-motion`; sonido Web Audio con `audioSession` 'ambient'. Con `isGovernorAtRisk`
   no invita a la siguiente meta (regla 1). **Soltar** (en el editor) la cierra como `soltada`, sin
   celebración ni culpa. Al cerrar: deja de ser ⭐, sus acciones pasan a hábito de vida y, si es
   lograda, se agrega "Meta lograda: X (fecha)" a `logros`. Las cerradas salen de todo lo activo
-  (`metasActivas()`) y viven en la sección "Cerradas" con opción Reabrir (quita el logro).
+  (`activeGoals()`) y viven en la sección "Cerradas" con opción Reabrir (quita el logro).
   Borrar una meta se movió al editor.
 - **"⇄ Sustituir"** en la barra inferior (Ley de Sustitución): overlay con afirmación + un logro aleatorio como evidencia contra el miedo. Cuenta usos en `subs`.
 - **Balance de áreas (Hoy, debajo de gobernadores; derivado, nunca almacenado):** rueda de vida de 6 ejes,
-  14 días (`VENTANA_BALANCE`), radio = noches atendidas / noches registradas en que al área le tocaba algo.
-  Área descuidada (`areaDescuidada`): la de más días sin acción cumplida, con ≥3 días y ≥2 noches
+  14 días (`BALANCE_WINDOW_DAYS`), radio = noches atendidas / noches registradas en que al área le tocaba algo.
+  Área descuidada (`neglectedArea`): la de más días sin acción cumplida, con ≥3 días y ≥2 noches
   registradas perdidas; `rec` no cuenta como descuido. Se muestra como espejo ("Familiar: 9 días sin
   atención"). La pregunta "¿Una acción pequeña hoy?" y la sugerencia del paso 4 de la mañana (la acción del
-  área va primero, sin pasos extra) se apagan con `govEnRiesgo` (regla 1: promedio 7d < 5, caída ≤ −2 o
+  área va primero, sin pasos extra) se apagan con `isGovernorAtRisk` (regla 1: promedio 7d < 5, caída ≤ −2 o
   última noche con paz/energía < 5, sin esperar calibración).
-- **Revisión semanal:** estado + balance de las 6 áreas siempre (también las sin acción) + avance por meta + usos de Sustituir + reflexión rotativa (REFLEX: perdón, relaciones, 80/20, miedo, amor, dieta mental) + 3 preguntas. Retorno directo con `← Volver`.
+- **Revisión semanal:** estado + balance de las 6 áreas siempre (también las sin acción) + avance por meta + usos de Sustituir + reflexión rotativa (WEEKLY_REFLECTIONS: perdón, relaciones, 80/20, miedo, amor, dieta mental) + 3 preguntas. Retorno directo con `← Volver`.
 - Temas claro/oscuro vía `html[data-theme]` y variables CSS. TODO color nuevo
   debe usar variables (--card, --text, --blue, --heat-*, --a-<área>, etc.), nunca
   hex fijo en estilos ni en JS, para no romper el tema oscuro. Los colores de
   área son tokens (`AREAS[k].color` = `var(--a-k)`, `.bg` = `var(--a-k-bg)`);
-  usar `atag()` para etiquetas de área y `pbar()` para barras de avance.
+  usar `areaTag()` para etiquetas de área y `progressBar()` para barras de avance (ui/dom.js).
 - **Contraste AA (4.5:1) en ambos temas** para todo texto. Al tocar un token,
-  correr `python3 docs/contraste.py index.html` (debe dar FALLAS 0). Texto
+  correr `npm run contraste` (debe dar FALLAS 0). Texto
   sobre `--blue`/`--calm` usa `--on-accent` (oscuro en tema oscuro).
 - Íconos de la barra inferior: SVG de trazo con `currentColor`, sin emojis.
   La barra, el contenido y el toast respetan `--safe-b` (zona segura del iPhone);
-  `theme-color` lo fija `applyTheme()` desde `--bg`.
+  `theme-color` lo fija `applyTheme()` desde `--bg`. Los tokens viven en `public/css/styles.css`.
 
 ## Cadena teleológica (arquitectura conceptual)
 
@@ -224,7 +254,7 @@ Cada pantalla debe reforzar esta cadena, no fragmentarla.
 
 ## Autenticación y sesión
 
-- `onAuthStateChanged` (envuelto en `watchAuth()` de `firebase-init.js`) es
+- `onAuthStateChanged` (envuelto en `watchAuth()` de `firebase.js`) es
   la única fuente de verdad de sesión. Hasta su primer disparo, la app se
   queda en el placeholder "Cargando…" — nunca se pinta login ni dashboard
   antes de tiempo, para no mostrar un flash de datos de otra cuenta en un
@@ -244,24 +274,27 @@ Cada pantalla debe reforzar esta cadena, no fragmentarla.
 
 Al primer login de un usuario, si existe `localStorage['fenix-v2']` con
 datos no triviales y su doc `users/{uid}` todavía no existe en Firestore,
-se migra automáticamente una sola vez (`maybeMigrateFromLocalStorage` en
-`firebase-init.js`), envuelta en una transacción para que dos dispositivos
+se migra automáticamente una sola vez (`migrateFromLocalStorage` en
+`firebase.js`), envuelta en una transacción para que dos dispositivos
 logueándose casi a la vez en una cuenta recién creada no migren dos veces
 ni se pisen. `localStorage['fenix-v2']` **nunca se borra automáticamente**
 tras migrar — queda como respaldo pasivo.
 
 ## Flujo de desarrollo
 
-- Local: Live Server sobre index.html.
+- Local: Live Server con raíz en `public/` (ya configurado en .vscode). Tests: `npm test`.
 - Prerequisito de infraestructura (una vez, en consola de Firebase):
   proyecto en plan **Blaze**, **Firestore** en modo Nativo, **Authentication**
   con Email/contraseña y Google habilitados, y el config de la app Web
-  pegado en `firebaseConfig` dentro de `firebase-init.js`.
-- Deploy: `firebase deploy` (config en firebase.json; sw.js con no-cache).
+  pegado en `firebaseConfig` dentro de `public/js/firebase.js`.
+- Deploy: `firebase deploy` (config en firebase.json; publica solo `public/`;
+  sw.js, HTML, JS y CSS se revalidan en cada carga).
   Tras cualquier cambio a `firestore.rules`, además correr
   `firebase deploy --only firestore:rules`.
-- **Al cambiar index.html o firebase-init.js, subir versión de caché en
-  sw.js** (`const CACHE='fenix-v6-N'` → N+1) o los dispositivos no refrescan.
+- **Al cambiar cualquier archivo de `public/`, subir versión de caché en
+  public/sw.js** (`const CACHE='fenix-v7-N'` → N+1) o los dispositivos no
+  refrescan. Un archivo nuevo de la app también va en `SHELL` (sw.js), o no
+  estará disponible sin conexión.
 - iPhone: PWA anclada desde Safari.
 
 ## Roadmap acordado

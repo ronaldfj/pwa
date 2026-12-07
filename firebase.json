@@ -4,15 +4,9 @@
     "indexes": "firestore.indexes.json"
   },
   "hosting": {
-    "public": ".",
+    "public": "public",
     "ignore": [
-      "firebase.json",
-      ".firebaserc",
-      "**/.*",
-      "**/*.md",
-      "docs/**",
-      "firestore.rules",
-      "firestore.indexes.json"
+      "**/.*"
     ],
     "headers": [
       {
@@ -81,6 +75,15 @@
           {
             "key": "Cache-Control",
             "value": "no-cache, no-store, must-revalidate"
+          }
+        ]
+      },
+      {
+        "source": "**/*.@(js|css)",
+        "headers": [
+          {
+            "key": "Cache-Control",
+            "value": "no-cache"
           }
         ]
       }

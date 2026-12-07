@@ -1,59 +1,60 @@
-# Fénix PWA — Instalación con Firebase Hosting
+# Fénix
 
-## Prerequisito: infraestructura multiusuario (una vez, en la consola de Firebase)
-1. Uso y facturación → subir el proyecto al plan **Blaze** (pay-as-you-go).
-2. Firestore Database → crear base de datos en modo **Nativo**.
-3. Authentication → Sign-in method → habilitar **Email/contraseña** y **Google**.
-4. Project settings → General → si no hay app Web registrada, agregarla y
-   copiar su config (`apiKey`, `authDomain`, `projectId`, etc.) dentro de
-   `firebaseConfig` en `firebase-init.js`.
+PWA de hábitos basada en el Seminario Fénix (*La Psicología del Éxito*, Brian Tracy) y el
+Sistema MP3 (Meta → Propósito → Plan → Primer Paso). Tesis: éxito sostenible sin burnout.
+La paz mental y la energía de cada noche mandan sobre todo lo demás, y el descanso congela
+la racha en vez de romperla.
 
-## Desplegar (una vez, ~5 min)
-Requisito: Node.js instalado.
+Las reglas del método, el modelo de datos y las decisiones de diseño están en
+[CLAUDE.md](CLAUDE.md). Léelo antes de cambiar el motor o los datos.
 
-```bash
-npm install -g firebase-tools
-firebase login
-cd (esta carpeta)
+## Cómo está hecho
+
+- JavaScript con módulos ES nativos, sin framework, sin bundler y sin `npm install`.
+- Firebase Authentication (correo/contraseña y Google) y Firestore. El SDK se carga desde la CDN.
+- Firebase Hosting sirve solo la carpeta `public/`.
+
+```
+public/      la app (index.html, css/, js/, sw.js, manifest, icons/)
+tests/       tests del motor (node:test)
+tools/       verificación de contraste de colores
+docs/        roadmap histórico y estándares de código
 ```
 
-Tras el primer deploy, o cada vez que cambie `firestore.rules`:
+Dentro de `public/js/`, las pantallas de `views/` usan `store.js` (estado y guardado),
+`engine.js` (reglas del método, funciones puras) y `goals.js`. Solo `firebase.js`
+habla con Firebase.
+
+## Desarrollo local
+
+1. Abre la carpeta en VS Code y usa **Live Server**. Ya está configurado para servir `public/`.
+   Cualquier servidor estático sirve: `python3 -m http.server -d public 5500`.
+2. Inicia sesión con una cuenta de prueba. La app local usa el proyecto real de Firebase.
+
 ```bash
-firebase deploy --only firestore:rules
+npm test                # tests del motor (requiere Node 18+)
+npm run contraste       # contraste AA de los colores; debe terminar en FALLAS 0
 ```
 
-Opción recomendada — sitio nuevo dentro de tu proyecto existente (no toca tu otra app):
-```bash
-firebase use TU_PROYECTO_ID
-firebase hosting:sites:create fenix-app        # elige el nombre que quieras
-firebase target:apply hosting fenix fenix-app
-firebase deploy --only hosting:fenix
-```
-(Para esta opción, agrega "target": "fenix" dentro de "hosting" en firebase.json.)
+## Desplegar
 
-Opción simple — proyecto nuevo solo para Fénix:
-```bash
-firebase projects:create fenix-personal
-firebase use fenix-personal
-firebase deploy --only hosting
-```
+Requisitos: Node y `npm install -g firebase-tools`, y luego `firebase login`.
 
-Al final te da la URL: https://TU-SITIO.web.app
+1. Sube la versión de caché en `public/sw.js` (`fenix-v7-N` → `N+1`). Si no lo haces,
+   los teléfonos siguen mostrando la versión anterior.
+2. Si agregaste un archivo a la app, súmalo a `SHELL` en `public/sw.js`.
+3. Despliega con `npm run deploy` (equivale a `firebase deploy`: hosting, reglas e índices de Firestore).
 
-## Instalar en tu iPhone
-1. Abre la URL en Safari (importante: Safari, no Chrome).
-2. Botón Compartir (cuadrado con flecha) → "Agregar a pantalla de inicio".
-3. Listo: ícono propio, pantalla completa, funciona offline. Sin firma, sin App Store.
+Configuración inicial del proyecto, una sola vez en la consola de Firebase: plan **Blaze**,
+Firestore en modo **Nativo**, y Authentication con **Email/contraseña** y **Google**
+habilitados. El config web de la app está en `public/js/firebase.js`. Es público por
+diseño: la seguridad la dan las reglas de `firestore.rules`.
 
-## Notas importantes (iOS)
-- Tus datos viven en Firestore, asociados a tu cuenta (email/contraseña o
-  Google) — sobreviven aunque iOS purgue el almacenamiento local del sitio.
-  El dispositivo cachea localmente para funcionar offline, pero la fuente
-  de verdad es la nube.
-- El botón "Continuar con Google" abre un redirect, no un popup (los popups
-  no funcionan en el modo standalone de una PWA anclada). Pruébalo siempre
-  en el ícono anclado real, no solo en Safari normal.
-- Actualizaciones: cuando subamos una versión nueva (firebase deploy), ciérrala y
-  ábrela dos veces para que el service worker refresque.
-- Desde iOS 16.4 las PWA ancladas soportan notificaciones push (futuro recordatorio
-  de mañana/noche).
+## Instalar en iPhone
+
+1. Abre la URL en **Safari**.
+2. Toca Compartir y luego **Agregar a pantalla de inicio**.
+
+Después de un deploy, si el ícono anclado sigue mostrando la versión anterior, cierra la
+app y vuelve a abrirla. El inicio de sesión con Google en la app anclada usa redirect,
+así que pruébalo siempre en el teléfono real.

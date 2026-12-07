@@ -1,0 +1,11 @@
+{
+  "name": "fenix",
+  "private": true,
+  "type": "module",
+  "description": "Fénix: PWA personal de hábitos sin burnout. Sin dependencias ni build: este archivo solo define los comandos.",
+  "scripts": {
+    "test": "node --test tests/*.test.js",
+    "contraste": "python3 tools/contraste.py",
+    "deploy": "firebase deploy"
+  }
+}

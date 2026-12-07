@@ -1,3 +1,6 @@
+> Documento histórico (noviembre 2026): describe la estructura anterior, con toda la app en un solo `index.html`.
+> La estructura actual está en CLAUDE.md, sección "Estructura de archivos".
+
 # Fénix · Scorecard y roadmap hacia calidad comercial
 
 > Fecha: 2026-11-18 · Base: `main` @ `17963bd` + cambios sin commitear en `index.html` y `firebase-init.js`.
