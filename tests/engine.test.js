@@ -3,7 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   streak, record, winStats, diagnose, isGovernorAtRisk, nightDay, nextStep, weekProgress,
-  areaBalance, neglectedArea, fenixState, isMilestone, frequencyText, isScheduled
+  areaBalance, neglectedArea, fenixState, isMilestone, frequencyText, isScheduled,
+  actionsPerWeekday, overloadedWeekday, isWeekFull
 } from '../public/js/engine.js';
 import { addDays, daysBetween, todayKey } from '../public/js/dates.js';
 import { affirmationPool, affirmationOfDay } from '../public/js/affirmations.js';
@@ -80,6 +81,19 @@ test('acciones semanales: solo cuentan los días que les tocan', () => {
   assert.equal(frequencyText({ days: [1, 3, 5] }), '3× semana · lun, mié, vie');
   const logs = { [TODAY]: night(7, 7, 1, ['a']), [addDays(TODAY, -1)]: night() };
   assert.deepEqual(weekProgress(logs, [weekly], TODAY), { done: 1, total: 1 });
+});
+
+test('máximo 5 acciones por día, sin tope total (regla 5)', () => {
+  const daily = n => Array.from({ length: n }, (_, i) => ({ id: 'd' + i }));
+  assert.equal(overloadedWeekday(daily(5)), null);
+  assert.equal(isWeekFull(daily(5)), true);
+  // 5 diarias + 1 de miércoles: el miércoles se pasa.
+  assert.deepEqual(overloadedWeekday([...daily(5), { id: 'x', days: [3] }]), { weekday: 3, count: 6 });
+  // 8 acciones repartidas: ningún día pasa de 5.
+  const spread = [...daily(3), { id: 'a', days: [1, 3, 5] }, { id: 'b', days: [1, 3, 5] }, { id: 'c', days: [2, 4] }, { id: 'e', days: [2, 4] }, { id: 'f', days: [0, 6] }];
+  assert.deepEqual(actionsPerWeekday(spread), [4, 5, 5, 5, 5, 5, 4]);
+  assert.equal(overloadedWeekday(spread), null);
+  assert.equal(isWeekFull(spread), false);
 });
 
 test('balance: el área sin atención se nombra; la recuperación no es descuido', () => {

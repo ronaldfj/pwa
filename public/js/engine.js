@@ -12,7 +12,7 @@ export const GOVERNOR_WARNING = 6.5;       // por debajo, sin llegar a riesgo = 
 export const TREND_RISK = -2;              // caída vs. semana previa que dispara riesgo
 export const TREND_WARNING = -1;           // caída menor: solo alerta visual
 const HIGH_COMPLETION = 70;         // % de cumplimiento en 7 días que cuenta como alto
-export const MAX_ACTIONS = 5;              // regla 5
+export const MAX_ACTIONS_PER_DAY = 5;      // regla 5: acciones que tocan un mismo día (el total no tiene tope)
 
 /* ----- Frecuencia de las acciones ----- */
 // action.days: días en que toca (numeración de Date.getDay, 0 = domingo).
@@ -23,6 +23,22 @@ export function isScheduled(action, day){
 /** Acciones que tocan ese día: el denominador de todo cumplimiento. */
 export function actionsOn(actions, day){
   return actions.filter(a => isScheduled(a, day));
+}
+/** Cuántas acciones tocan cada día de la semana (índice = Date.getDay). */
+export function actionsPerWeekday(actions){
+  const counts = [0, 0, 0, 0, 0, 0, 0];
+  actions.forEach(a => (a.days || [0, 1, 2, 3, 4, 5, 6]).forEach(d => counts[d]++));
+  return counts;
+}
+/** Primer día (de lunes a domingo) que pasa del máximo: {weekday, count}, o null si ninguno. */
+export function overloadedWeekday(actions){
+  const counts = actionsPerWeekday(actions);
+  const weekday = WEEK_ORDER.find(d => counts[d] > MAX_ACTIONS_PER_DAY);
+  return weekday === undefined ? null : { weekday, count: counts[weekday] };
+}
+/** true si ya no cabe ninguna acción más: los 7 días tienen el máximo. */
+export function isWeekFull(actions){
+  return actionsPerWeekday(actions).every(n => n >= MAX_ACTIONS_PER_DAY);
 }
 /** 'diaria', 'semanal · lun' o '3× semana · lun, mié, vie'. */
 export function frequencyText(action){

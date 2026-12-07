@@ -58,7 +58,7 @@ function mergeSummaryHTML(report, discarded){
   const rows = [
     ['Metas nuevas', report.metas], ['Acciones nuevas', report.acciones], ['Logros nuevos', report.logros], ['Días agregados', report.dias],
     ['Días que ya tenías (se conservan los tuyos)', report.diasConservados]];
-  if(report.accionesOmitidas) rows.push(['Acciones omitidas por el máximo de 5', report.accionesOmitidas]);
+  if(report.accionesOmitidas) rows.push(['Acciones omitidas por el máximo de 5 por día', report.accionesOmitidas]);
   if(discarded) rows.push(['Días ilegibles que se ignoran', discarded]);
   return rows.map(([label, n]) => '<div style="display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px solid var(--line);"><span>' + label + '</span><b style="font-variant-numeric:tabular-nums;">' + n + '</b></div>').join('');
 }

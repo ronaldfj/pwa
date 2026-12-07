@@ -19,7 +19,7 @@ export function renderSettings(){
   const achieved = (state.goals || []).filter(g => g.lograda).length;
   const rows = [
     { title: '⭐ Mis metas', sub: activeGoals().length + ' activas' + (achieved ? ' · ' + achieved + plural(achieved, ' lograda', ' logradas') : '') + ' · por horizonte', screen: 'metas' },
-    { title: 'Mis acciones', sub: state.actions.length + ' de 5 · diarias o por días de la semana', screen: 'acts' },
+    { title: 'Mis acciones', sub: state.actions.length + plural(state.actions.length, ' acción', ' acciones') + ' · máximo 5 por día', screen: 'acts' },
     { title: 'Mis logros', sub: state.logros.length + ' de 100 · evidencia contra el miedo', screen: 'logros' },
     { title: 'Tus datos', sub: 'respaldo, importar, copias locales y borrado', screen: 'datos' }
   ];

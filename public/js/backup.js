@@ -1,11 +1,11 @@
 /* Respaldo: descargar, validar e importar (fusionando).
    Importar nunca borra ni cambia lo existente: solo agrega lo que falta,
-   respetando el máximo de 5 acciones y una sola meta ⭐. */
+   respetando el máximo de 5 acciones por día y una sola meta ⭐. */
 
 import { state, BACKUP_FORMAT, buildExport, saveLocalCopy, whenSaved } from './store.js';
 import { cloud } from './firebase.js';
 import { AREAS, MAX_HORIZON_YEARS } from './content.js';
-import { MAX_ACTIONS } from './engine.js';
+import { overloadedWeekday } from './engine.js';
 import { SCHEMA_VERSION } from './migrations.js';
 import { todayKey } from './dates.js';
 import { isStandalone } from './device.js';
@@ -142,8 +142,8 @@ export function mergeBackup(backup){
   const actions = state.actions.slice(), actionIds = new Set(actions.map(a => a.id));
   backup.profile.actions.forEach(a => {
     if(actionIds.has(a.id)) return;
-    if(actions.length >= MAX_ACTIONS){ report.accionesOmitidas++; return; }   // regla 5
     const action = Object.assign({}, a);
+    if(overloadedWeekday([...actions, action])){ report.accionesOmitidas++; return; }   // regla 5: máximo 5 por día
     if(action.goalId && !goalIds.has(action.goalId)) action.goalId = null;
     actions.push(action); actionIds.add(action.id); report.acciones++;
   });
