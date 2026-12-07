@@ -1,7 +1,10 @@
-# Mide contraste WCAG de los pares texto/fondo de index.html, en ambos temas.
-# Uso: python3 contraste.py <index.html>
-import re, sys
-src = open(sys.argv[1], encoding='utf8').read()
+# Mide el contraste WCAG de los pares texto/fondo de los tokens de color, en ambos temas.
+# Uso (desde la raíz del repo): python3 tools/contraste.py [ruta/a/styles.css]
+# Debe terminar con FALLAS 0.
+import os, re, sys
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+css = sys.argv[1] if len(sys.argv) > 1 else os.path.join(RAIZ, 'public', 'css', 'styles.css')
+src = open(css, encoding='utf8').read()
 
 def bloque(sel):
     m = re.search(re.escape(sel) + r'\s*\{(.*?)\}', src, re.S)
