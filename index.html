@@ -315,7 +315,7 @@ const HORIZONTES = [
 ];
 function horBucket(h){ for(const b of HORIZONTES){ if((h||1)<=b.max) return b; } return HORIZONTES[3]; }
 const AFIRM_BASE = [
-  'Me quiero a mí mismo.',
+  'Me quiero y me respeto.',
   'Soy responsable.',
   'Tengo el control absoluto de mi mente y de mi vida.',
   '¡Puedo hacerlo!',
@@ -325,8 +325,71 @@ const AFIRM_BASE = [
   'Me siento saludable, me siento feliz, me siento estupendamente.',
   'Soy un imán para el dinero y las oportunidades.',
   'Perdono a todo el mundo por todo lo que me han hecho.',
-  'Me gustan las personas y a las personas les gusto yo.'
+  'Me gustan las personas y a las personas les gusto yo.',
+  'Yo construyo mi propio destino.',
+  'Me acepto tal como soy, y elijo crecer.',
+  'Hoy doy lo mejor de mí, y lo mejor de mí es suficiente.',
+  'Cada día, en todos los sentidos, estoy mejor y mejor.',
+  'Elijo mis pensamientos; elijo pensar en lo que quiero.',
+  'Mi mente sostiene un pensamiento a la vez, y elijo este.',
+  'Soy más fuerte que cualquier obstáculo de hoy.',
+  'Merezco las cosas buenas que llegan a mi vida.',
+  'Mis metas son claras y avanzo hacia ellas cada día.',
+  'Hago lo importante primero.',
+  'Un paso pequeño hoy construye mi mañana.',
+  'Cada error me enseña algo; sigo adelante.',
+  'Actúo con valentía aunque sienta miedo.',
+  'Doy amor sin esperar nada a cambio, y el amor vuelve.',
+  'Agradezco todo lo que ya tengo.',
+  'Cuido mi cuerpo, mi mente y mi espíritu.',
+  'Descansar también es avanzar.',
+  'Mi paz vale más que cualquier prisa.',
+  'Mi energía es valiosa y la invierto en lo que importa.',
+  'Mi familia es mi mayor riqueza.',
+  'Mi trabajo aporta valor a otras personas.',
+  'Aprendo algo nuevo cada día.',
+  'Me preparo hoy para las oportunidades de mañana.',
+  'Lo que hoy siembro con constancia, mañana lo cosecho.',
+  'Confío en mí y en el camino que elegí.',
+  'No necesito hacerlo todo; necesito hacer lo correcto.',
+  'Me hablo con la misma bondad con que hablo a quien quiero.',
+  'Suelto lo que no controlo y actúo sobre lo que sí.',
+  'Soy constante, y la constancia me lleva lejos.'
 ];
+// Pool real de afirmaciones: las del perfil (puede traer propias, p. ej. de un
+// respaldo importado) + la base completa. Derivado al leer: así las frases
+// nuevas de AFIRM_BASE llegan a perfiles viejos sin migración.
+// Frases de la base que se reescribieron en forma neutra: perfiles viejos aún
+// guardan la versión anterior, que se traduce al leer para no duplicarla.
+const AFIRM_RENOMBRADAS = { 'Me quiero a mí mismo.':'Me quiero y me respeto.' };
+function afirmaciones(){
+  const out=[];
+  (state.affirmations||[]).concat(AFIRM_BASE).forEach(a=>{ a=AFIRM_RENOMBRADAS[a]||a; if(a && !out.includes(a)) out.push(a); });
+  return out;
+}
+// Afirmación del ritual matutino: rota por día (local) para recorrer todo el pool
+// antes de repetir; el mismo día siempre da la misma.
+function afirmacionDelDia(d){
+  const x=d||new Date(), pool=afirmaciones();
+  const n=Math.floor(Date.UTC(x.getFullYear(),x.getMonth(),x.getDate())/864e5);
+  return pool[n%pool.length];
+}
+// Sustituir: bolsa barajada en el dispositivo; no repite hasta mostrar todas,
+// y evita la del ritual de hoy (ya la dijiste tres veces).
+const SUST_KEY='fenix-sust-bolsa';
+function afirmacionSustituir(){
+  const pool=afirmaciones(), hoyAf=afirmacionDelDia();
+  let bolsa=[];
+  try{ bolsa=JSON.parse(localStorage.getItem(SUST_KEY)||'[]').filter(a=>pool.includes(a)); }catch(e){ bolsa=[]; }
+  if(!bolsa.length){
+    bolsa=pool.filter(a=>a!==hoyAf);
+    for(let i=bolsa.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [bolsa[i],bolsa[j]]=[bolsa[j],bolsa[i]]; }
+  }
+  let i=bolsa.findIndex(a=>a!==hoyAf); if(i<0) i=0;
+  const af=bolsa.splice(i,1)[0];
+  try{ localStorage.setItem(SUST_KEY,JSON.stringify(bolsa)); }catch(e){}
+  return af;
+}
 const REFLEX = [
   { t:'Perdón', p:'¿Hay alguien —incluyéndote— a quien necesitas perdonar esta semana? Perdonar no es para el otro: es para liberar tu propia mente.' },
   { t:'Relaciones', p:'El 85% de la felicidad viene de tus relaciones. ¿A quién de tu familia le diste esta semana atención de calidad, sin juicio?' },
@@ -1533,13 +1596,13 @@ function renderAM(){
 
   if(step===1){
     const c=el('<div class="card"><div class="secthead">Mañana · 1 de 4 · Responsabilidad</div>'+
-      '<div class="voice">«Soy responsable.\nSoy el arquitecto de mi propio destino.»</div>'+
+      '<div class="voice">«Soy responsable.\nYo construyo mi propio destino.»</div>'+
       '<div class="sub" style="text-align:center;">Dilo. Sin culpas, sin excusas: control.</div>'+
       '<button class="btn primary" id="n">Lo acepto</button></div>');
     app.appendChild(c);
     c.querySelector('#n').onclick=()=>{view.step=2;render();};
   } else if(step===2){
-    const af=state.affirmations[(new Date().getDate())%state.affirmations.length];
+    const af=afirmacionDelDia();
     const c=el('<div class="card"><div class="secthead">Mañana · 2 de 4 · Creencia</div>'+
       '<div class="voice">«'+esc(af)+'»</div>'+
       '<div class="sub" style="text-align:center;">En voz alta, tres veces, con emoción. Lo que crees con emoción se vuelve tu realidad.</div>'+
@@ -1738,7 +1801,7 @@ function scaleInto(node,actual,fn){
 function openSustituir(){
   const hoy=todayStr();
   state.subs[hoy]=(state.subs[hoy]||0)+1; save();
-  const af=state.affirmations[Math.floor(Math.random()*state.affirmations.length)];
+  const af=afirmacionSustituir();
   const lg=state.logros.length?state.logros[Math.floor(Math.random()*state.logros.length)]:null;
   const ov=el('<div class="overlay"><div class="ovcard">'+
     '<div class="secthead">Sustitución · un pensamiento a la vez</div>'+
@@ -2398,6 +2461,7 @@ async function onAuthChange(user){
   } else {
     currentUser = null;
     cloud.detach();
+    try{ localStorage.removeItem(SUST_KEY); }catch(e){}
     state = { actions:[], logs:{}, affirmations:AFIRM_BASE.slice(), logros:[], goals:null, subs:{} };
     view = { name:'login' };
     render();

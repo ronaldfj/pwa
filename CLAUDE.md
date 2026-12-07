@@ -95,7 +95,7 @@ users/{uid}                    // doc de perfil — se reescribe entero en cada 
                lograda? | soltada? /*'yyyy-MM-dd': meta cerrada, nunca ⭐*/ }],
     actions: [{ id, name, area, goalId /*null = hábito de vida*/,
                 days? /*[getDay()], 0=dom; ausente = diaria*/ }],
-    affirmations: [strings],     // rotan por día del mes
+    affirmations: [strings],     // + AFIRM_BASE (afirmaciones()); mañana rota por día, Sustituir baraja sin repetir
     logros: [strings],           // lista de victorias (meta: 100)
     subs: { 'yyyy-MM-dd': n }    // usos del botón Sustituir por día
   }
