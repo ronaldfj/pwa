@@ -6,7 +6,7 @@
 
 import { AFFIRMATIONS, MAX_HORIZON_YEARS, SUGGESTED_ACTIONS } from './content.js';
 
-export const SCHEMA_VERSION = 3;
+export const SCHEMA_VERSION = 4;
 
 // Metas con las que nació la app: v1 les recupera el horizonte por nombre.
 const SEED_GOAL_HORIZONS = {
@@ -50,7 +50,19 @@ const MIGRATIONS = {
   },
   // v2 → v3: las acciones son un menú sin tope y cada día guarda su elección
   // (`sel` en el día, hasta 5). El perfil no cambia.
-  3(){}
+  3(){},
+  // v3 → v4: en vez de elegir cada día, cada acción está activa o guardada.
+  // La última elección diaria pasa a ser el conjunto de activas. Lee los días
+  // del estado (loadAccount migra `state`, que ya los trae).
+  4(profile){
+    const logs = profile.logs || {};
+    const last = Object.keys(logs).filter(d => Array.isArray(logs[d].sel) && logs[d].sel.length).sort().pop();
+    if(!last) return;
+    (profile.actions || []).forEach(a => {
+      if(logs[last].sel.includes(a.id)) delete a.guardada;
+      else a.guardada = true;
+    });
+  }
 };
 
 /** Lleva el perfil a SCHEMA_VERSION. Devuelve true si cambió algo y hay que guardar. */

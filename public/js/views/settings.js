@@ -5,6 +5,7 @@ import { go, render } from '../ui/router.js';
 import { state, session, save } from '../store.js';
 import { activeGoals } from '../goals.js';
 import { signOutUser } from '../firebase.js';
+import { isActive } from '../engine.js';
 
 /** Cerrar sesión borra caché y copias locales del dispositivo: se confirma antes. */
 export async function confirmSignOut(){
@@ -17,9 +18,10 @@ export function renderSettings(){
   renderThemePicker();
 
   const achieved = (state.goals || []).filter(g => g.lograda).length;
+  const activeCount = state.actions.filter(isActive).length;
   const rows = [
     { title: '⭐ Mis metas', sub: activeGoals().length + ' activas' + (achieved ? ' · ' + achieved + plural(achieved, ' lograda', ' logradas') : '') + ' · por horizonte', screen: 'metas' },
-    { title: 'Mis acciones', sub: state.actions.length + ' en tu menú · eliges hasta 5 por día', screen: 'acts' },
+    { title: 'Mis acciones', sub: activeCount + plural(activeCount, ' activa', ' activas') + ' · ' + state.actions.length + ' en el plan de tus metas', screen: 'acts' },
     { title: 'Mis logros', sub: state.logros.length + ' de 100 · evidencia contra el miedo', screen: 'logros' },
     { title: 'Tus datos', sub: 'respaldo, importar, copias locales y borrado', screen: 'datos' },
     { title: 'Acerca de Fénix', sub: 'versión y en qué se basa', screen: 'acerca' }

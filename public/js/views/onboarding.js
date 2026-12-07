@@ -8,7 +8,7 @@ import { fenixSVG } from '../ui/fenix-art.js';
 import { state, save } from '../store.js';
 import { mainGoal } from '../goals.js';
 import { AREAS, SUGGESTED_ACTIONS } from '../content.js';
-import { MAX_ACTIONS_PER_DAY, fenixState } from '../engine.js';
+import { MAX_ACTIVE, fenixState } from '../engine.js';
 import { todayKey } from '../dates.js';
 
 export function renderOnboarding(){
@@ -60,7 +60,7 @@ function renderFirstGoal(){
 function renderFirstActions(){
   view.chosen = view.chosen || [];
   const goal = mainGoal();
-  const howMany = '1 a 3 para empezar (recomendado 3, máximo 5 por día). El método pide profundidad, no volumen — puedes ajustar esto después en Ajustes.';
+  const howMany = '1 a 3 para empezar (recomendado 3, máximo 5). El método pide profundidad, no volumen. Después, en Mis acciones, puedes documentar todas las que quieras para cada meta y activarlas cuando sea su momento.';
   const card = append('<div class="card"><div class="secthead">Paso 2 de 2 · Tus acciones diarias</div>' +
     '<div class="q" style="margin-top:2px;">' + (goal ? 'El camino hacia: "' + esc(goal.name) + '"' : '¿Qué harás cada día?') + '</div>' +
     '<div class="sub" style="margin-top:4px;">' + (goal ? 'Sugeridas porque tu meta es de <b>' + esc(AREAS[goal.area].nom) + '</b>. Elige de ' : 'Elige ') + howMany + '</div>' +
@@ -93,8 +93,11 @@ function suggestionButton(s){
   button.onclick = () => {
     const i = view.chosen.indexOf(s.name);
     if(i >= 0) view.chosen.splice(i, 1);
-    else if(view.chosen.length >= MAX_ACTIONS_PER_DAY){ toast('Máximo 5 por día. Después puedes sumar más a tu menú.'); return; }
-    else view.chosen.push(s.name);
+    else{
+      view.chosen.push(s.name);
+      // Regla 5: desde la 6.ª se avisa, no se bloquea.
+      if(view.chosen.length > MAX_ACTIVE) toast('Llevas ' + view.chosen.length + '. Recomendado 3, máximo 5: el método pide profundidad, no volumen.');
+    }
     render();
   };
   return button;

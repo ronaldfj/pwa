@@ -5,14 +5,14 @@
 import { state, BACKUP_FORMAT, buildExport, saveLocalCopy, whenSaved } from './store.js';
 import { cloud } from './firebase.js';
 import { AREAS, MAX_HORIZON_YEARS } from './content.js';
-import { isLived, MAX_ACTIONS_PER_DAY } from './engine.js';
+import { isLived } from './engine.js';
 import { SCHEMA_VERSION } from './migrations.js';
 import { todayKey } from './dates.js';
 import { isStandalone } from './device.js';
 import { toast } from './ui/dom.js';
 
 export const MAX_BACKUP_BYTES = 5 * 1024 * 1024;
-const MAX_TEXT = 2000, MAX_ID = 64;
+const MAX_TEXT = 2000, MAX_ID = 64, MAX_DAY_ACTIONS = 100;
 const DAY_KEY = /^20[2-9][0-9]-(0[1-9]|1[0-2])-(0[1-9]|[12][0-9]|3[01])$/;
 
 /* ----- Descargar ----- */
@@ -63,6 +63,7 @@ function validGoal(g){
 
 function validAction(a){
   const action = { id: a.id.slice(0, MAX_ID), name: text(a.name), area: area(a.area), goalId: typeof a.goalId === 'string' ? a.goalId : null };
+  if(a.guardada === true) action.guardada = true;
   if(Array.isArray(a.days)){
     const days = [...new Set(a.days.filter(x => Number.isInteger(x) && x >= 0 && x <= 6))].sort();
     if(days.length && days.length < 7) action.days = days;
@@ -74,16 +75,16 @@ function validAction(a){
 function validDay(log){
   const day = {};
   if(log.rec === true) day.rec = true;
-  const sel = texts(log.sel).map(id => id.slice(0, MAX_ID)).slice(0, MAX_ACTIONS_PER_DAY);
-  if(sel.length) day.sel = sel;
   if(log.am && typeof log.am === 'object') day.am = { roca: typeof log.am.roca === 'string' ? log.am.roca : null };
   if(log.pm && typeof log.pm === 'object' && !day.rec){
     const pm = log.pm;
     if(!isScale(pm.paz) || !isScale(pm.ener)) return null;
     day.pm = { done: texts(pm.done), pct: (typeof pm.pct === 'number' && pm.pct >= 0 && pm.pct <= 1) ? pm.pct : null,
       grat: texts(pm.grat).slice(0, 3), paz: pm.paz, ener: pm.ener };
+    // Las acciones que tocaban esa noche (`sel`): solo tienen sentido con la noche.
+    if(Array.isArray(log.sel)) day.sel = texts(log.sel).map(id => id.slice(0, MAX_ID)).slice(0, MAX_DAY_ACTIONS);
   }
-  return (day.rec || day.am || day.pm || day.sel) ? day : null;
+  return (day.rec || day.am || day.pm) ? day : null;
 }
 
 const withIdAndName = x => x && typeof x.id === 'string' && typeof x.name === 'string';
@@ -156,7 +157,7 @@ export function mergeBackup(backup){
   Object.keys(backup.profile.subs).forEach(d => { subs[d] = Math.max(subs[d] || 0, backup.profile.subs[d]); });
   const newDays = {};
   Object.keys(backup.days).forEach(d => {
-    if(isLived(state.logs[d])) report.diasConservados++;   // un día con solo la elección de acciones cede
+    if(isLived(state.logs[d])) report.diasConservados++;   // un día con solo la elección de acciones (v3) cede
     else { newDays[d] = backup.days[d]; report.dias++; }
   });
   return { profile: { goals, actions, logros, affirmations, subs }, newDays, report };
