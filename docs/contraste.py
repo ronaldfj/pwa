@@ -26,7 +26,9 @@ for nom, T in (('claro', luz), ('oscuro', osc)):
              ('blue', 'card'), ('blue', 'bluebg'), ('calm', 'card'), ('calm', 'calmbg'),
              ('warn', 'card'), ('warn', 'warnbg'), ('risk', 'card'), ('risk', 'riskbg'),
              ('star-text', 'card'), ('on-accent', 'blue'), ('on-accent', 'calm'), ('bg', 'text'),
-             ('fire-text', 'card'), ('fire-text', 'bg'), ('star-text', 'bg')]
+             ('fire-text', 'card'), ('fire-text', 'bg'), ('star-text', 'bg'),
+             # escenario de "Meta lograda" (fondo más claro del degradado)
+             ('stage-text', 'ember-1'), ('stage-muted', 'ember-1'), ('fire3', 'ember-1')]
     for a in AREAS:
         pares += [('a-' + a, 'card'), ('a-' + a, 'a-' + a + '-bg')]
     print('== tema', nom)

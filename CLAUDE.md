@@ -88,10 +88,11 @@ Réplica en Dart puro: paquete `fenix_logic` (mismo algoritmo, 12 tests).
 ```
 users/{uid}                    // doc de perfil — se reescribe entero en cada save() (barato)
   {
-    schemaVersion: 1,            // ver "Esquema y migraciones"
+    schemaVersion: 2,            // ver "Esquema y migraciones"
     theme: 'light'|'dark',
     goals:   [{ id, name, area, why /*se muestra como "Propósito"*/, plan?,
-               hor /*años: 1–10*/, principal }],
+               hor /*años: 1–10*/, principal, created?,
+               lograda? | soltada? /*'yyyy-MM-dd': meta cerrada, nunca ⭐*/ }],
     actions: [{ id, name, area, goalId /*null = hábito de vida*/,
                 days? /*[getDay()], 0=dom; ausente = diaria*/ }],
     affirmations: [strings],     // rotan por día del mes
@@ -183,6 +184,17 @@ es la única fuente de verdad una vez migrado.
 - **Corte de medianoche:** antes de las 4:00 (`HORA_CORTE_NOCHE`), si ayer quedó sin noche ni
   recuperación, el ritual nocturno cierra **ayer**. El día se fija al abrir el ritual (`openPM`), así
   que cruzar la medianoche a mitad del ritual no lo mueve. Las fechas siguen siendo día local.
+- **Cerrar una meta (Mis metas):** cada meta activa tiene un ✓ circular. Al tocarlo la meta queda
+  `lograda` y se lanza la celebración a pantalla completa (`celebrarMeta`, fuera del router: canvas
+  propio sin librerías, colores de tokens, escenario siempre oscuro `--ember-*`/`--stage-*`): brasas
+  que se juntan en el check → explosión → bola de fuego que sube → sus brasas trazan un ✓ de fuego.
+  Muestra el propósito ("Tu propósito era… Lo cumpliste"), días desde `created` y un botón Deshacer.
+  Respeta `prefers-reduced-motion`; sonido Web Audio con `audioSession` 'ambient'. Con `govEnRiesgo`
+  no invita a la siguiente meta (regla 1). **Soltar** (en el editor) la cierra como `soltada`, sin
+  celebración ni culpa. Al cerrar: deja de ser ⭐, sus acciones pasan a hábito de vida y, si es
+  lograda, se agrega "Meta lograda: X (fecha)" a `logros`. Las cerradas salen de todo lo activo
+  (`metasActivas()`) y viven en la sección "Cerradas" con opción Reabrir (quita el logro).
+  Borrar una meta se movió al editor.
 - **"⇄ Sustituir"** en la barra inferior (Ley de Sustitución): overlay con afirmación + un logro aleatorio como evidencia contra el miedo. Cuenta usos en `subs`.
 - **Balance de áreas (Hoy, debajo de gobernadores; derivado, nunca almacenado):** rueda de vida de 6 ejes,
   14 días (`VENTANA_BALANCE`), radio = noches atendidas / noches registradas en que al área le tocaba algo.

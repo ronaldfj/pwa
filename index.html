@@ -31,6 +31,8 @@
     /* fénix: de brasa a llama */
     --fire1:#F2A33A; --fire2:#E0522B; --fire3:#FFD27A; --fx-eye:#3A2216; --fx-beak:#B8441E;
     --fire-text:#C3401D;
+    /* escenario de "Meta lograda": siempre oscuro, igual en ambos temas */
+    --ember-1:#8A300E; --ember-2:#2E100A; --ember-3:#0D0607; --stage-text:#FFF3E0; --stage-muted:#E3D3BF;
     /* las 6 áreas (Sistema MP3): color de texto y fondo de etiqueta */
     --a-espiritual:#785AAD; --a-espiritual-bg:#EFEBF5;
     --a-familiar:#AE4173; --a-familiar-bg:#F6E8EE;
@@ -127,7 +129,7 @@
     box-shadow:0 1px 2px var(--shadow);}
   .toast{position:fixed; bottom:calc(86px + var(--safe-b)); left:50%; transform:translateX(-50%); background:var(--text);
     color:var(--bg); padding:10px 18px; border-radius:99px; font-size:13px;
-    opacity:0; transition:opacity .25s; pointer-events:none; z-index:60;}
+    opacity:0; transition:opacity .25s; pointer-events:none; z-index:80;}
   .toast.show{opacity:1;}
   .arcwrap{width:100%; max-width:112px; margin:0 auto;}
   .nav{position:fixed; bottom:0; left:0; right:0; background:var(--card); border-top:1px solid var(--line);
@@ -210,6 +212,47 @@
   @keyframes fxpop{0%{transform:scale(.6); opacity:0;}60%{transform:scale(1.07); opacity:1;}100%{transform:scale(1);}}
   @keyframes fxbump{0%{transform:scale(1);}40%{transform:scale(1.45);}100%{transform:scale(1);}}
   @keyframes fxglow{0%,100%{opacity:.7;}50%{opacity:1;}}
+
+  /* Meta lograda: escenario de fuego a pantalla completa (fuera de .app) */
+  .lfx{position:fixed; inset:0; z-index:70; display:none; cursor:pointer;
+    background:radial-gradient(circle at 50% 80%,var(--ember-1),var(--ember-2) 55%,var(--ember-3));}
+  .lfx.on{display:block;}
+  .lfx-cv{position:fixed; left:0; top:0; z-index:71; pointer-events:none;}
+  .lfx-flash{position:fixed; inset:0; z-index:73; pointer-events:none; opacity:0; background:var(--fire3);}
+  .lfx-flash.go{animation:lfxfl .5s ease-out;}
+  .lfx-txt{position:fixed; left:0; right:0; top:44vh; bottom:0; overflow-y:auto; z-index:72; display:none; text-align:center; cursor:pointer;
+    padding:0 24px calc(16px + var(--safe-b)); color:var(--stage-text);}
+  .lfx-txt.on{display:block;}
+  .lfx-ttl{font-size:34px; font-weight:800; letter-spacing:-.01em; line-height:1.1; color:var(--fire3);
+    text-shadow:0 0 18px var(--fire2),0 0 40px var(--fire2);}
+  .lfx-ttl span{display:inline-block; animation:lfxlet .55s cubic-bezier(.3,1.9,.5,1) both;}
+  .lfx-r{opacity:0; transform:translateY(12px); transition:opacity .5s,transform .5s cubic-bezier(.3,1.5,.5,1);}
+  .lfx-txt.show .lfx-r{opacity:1; transform:none;}
+  .lfx-meta{font-size:15px; margin-top:8px; font-weight:600;}
+  .lfx-dias{margin-top:12px; font-size:14px; color:var(--stage-muted);}
+  .lfx-cnt{display:inline-block; font-size:32px; font-weight:800; font-variant-numeric:tabular-nums; vertical-align:-4px; color:var(--fire3);}
+  .lfx-cnt.end{animation:fxbump .45s ease-out;}
+  .lfx-why{max-width:320px; margin:12px auto 0; font-size:14px; line-height:1.5; color:var(--stage-muted);}
+  .lfx-why b{color:var(--stage-text);}
+  .lfx-note{display:inline-block; margin-top:14px; font-size:12.5px; line-height:1.45; border-radius:var(--r-pill);
+    padding:6px 12px; border:1px solid var(--stage-muted); color:var(--stage-muted); max-width:340px;}
+  .lfx-note{border-radius:var(--r-md);}
+  .lfx-flash.soft.go{animation-name:lfxfl2;}
+  @keyframes lfxfl2{0%{opacity:.55;}100%{opacity:0;}}
+  .lfx-hint{margin-top:20px; font-size:12px; color:var(--stage-muted);}
+  .lfx-undo{background:none; color:var(--stage-muted); text-decoration:underline; font-size:12px; min-height:var(--tap); padding:0 12px;}
+  .lfx-shake{animation:lfxshake .45s cubic-bezier(.36,.07,.19,.97);}
+  @keyframes lfxfl{0%{opacity:.95;}100%{opacity:0;}}
+  @keyframes lfxlet{from{transform:translateY(26px) scale(.2) rotate(-12deg); opacity:0;}}
+  @keyframes lfxshake{10%,90%{transform:translate(-2px,1px);}20%,80%{transform:translate(4px,-2px);}30%,50%,70%{transform:translate(-7px,3px);}40%,60%{transform:translate(7px,-3px);}}
+  /* Botón "lograda" de cada meta: círculo con check que se enciende al tocarlo */
+  .lchk{width:var(--tap); height:var(--tap); flex-shrink:0; background:none; padding:0; display:inline-flex; align-items:center; justify-content:center;}
+  .lchk i{width:30px; height:30px; border-radius:50%; border:2px solid var(--cb-border); display:flex; align-items:center; justify-content:center;}
+  .lchk svg{width:16px; height:16px;}
+  .lchk path{fill:none; stroke:var(--calm); stroke-width:3; stroke-linecap:round; stroke-linejoin:round; stroke-dasharray:30; stroke-dashoffset:30;}
+  .lchk.go i{border-color:var(--fire2); animation:lfxign .85s ease-in forwards;}
+  .lchk.go path{stroke:var(--fire2); stroke-dashoffset:0; transition:stroke-dashoffset .3s ease;}
+  @keyframes lfxign{0%{box-shadow:0 0 0 0 var(--fire3);}100%{box-shadow:0 0 26px 12px var(--fire2); transform:scale(1.25);}}
 
   .balmsg{font-size:13.5px; line-height:1.45;}
   .rueda{display:block; width:100%; max-width:320px; margin:4px auto 2px;}
@@ -307,7 +350,12 @@ function tabOf(name){
   return 'ajustes';
 }
 function goalById(id){ return (state.goals||[]).find(g=>g.id===id)||null; }
-function goalByName(n){ return (state.goals||[]).find(g=>g.name===n)||null; }
+function goalByName(n){ return metasActivas().find(g=>g.name===n)||null; }
+// Una meta se cierra de dos formas: lograda (con celebración) o soltada (sin
+// culpa). Las cerradas quedan en el historial pero salen de todo lo activo:
+// ⭐, selector de metas de las acciones, listas por horizonte.
+function activa(g){ return !g.lograda && !g.soltada; }
+function metasActivas(){ return (state.goals||[]).filter(activa); }
 
 function todayStr(d){ const x=d||new Date();
   return x.getFullYear()+'-'+String(x.getMonth()+1).padStart(2,'0')+'-'+String(x.getDate()).padStart(2,'0'); }
@@ -334,8 +382,10 @@ function elapsedTxt(s){ const m=monthsSince(s);
    versión N-1 a N y debe ser idempotente (se puede correr dos veces sin
    daño). Antes de migrar, load() guarda una copia local del estado previo.
    v0 → v1: normalizaciones que antes corrían sueltas en load(): horizonte
-   de metas, goalId de acciones, afirmaciones viejas. */
-const SCHEMA_VERSION = 1;
+   de metas, goalId de acciones, afirmaciones viejas.
+   v1 → v2: metas cerradas (`lograda` / `soltada`: 'yyyy-MM-dd', opcionales).
+   Una meta cerrada nunca es la principal ⭐. */
+const SCHEMA_VERSION = 2;
 const MIGRACIONES = {
   1(st){
     (st.goals||[]).forEach(g=>{ if(g.hor==null){ const m=METAS_SEMILLA.find(x=>x.name===g.name); g.hor=m?m.hor:1; } });
@@ -347,6 +397,9 @@ const MIGRACIONES = {
       a.goalId=g?g.id:null; } });
     const AFIRM_OLD = ['Me quiero a mí mismo y me acepto incondicionalmente.','Soy responsable: soy el arquitecto de mi propio destino.','Soy capaz de lograr lo que me propongo, con paz y con energía.'];
     if (!st.affirmations || JSON.stringify(st.affirmations)===JSON.stringify(AFIRM_OLD)) st.affirmations=AFIRM_BASE.slice();
+  },
+  2(st){
+    (st.goals||[]).forEach(g=>{ if(g.lograda||g.soltada) g.principal=false; });
   }
 };
 // Devuelve true si cambió algo y hay que guardar.
@@ -449,7 +502,7 @@ async function save(dias){
 }
 function toast(t){ const el=document.getElementById('toast');
   el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),2300); }
-function principal(){ return (state.goals||[]).find(g=>g.principal) || null; }
+function principal(){ return metasActivas().find(g=>g.principal) || null; }
 
 /* ===== FRECUENCIA DE ACCIONES ===== */
 // action.days: días de la semana en que toca la acción, con la numeración de
@@ -685,6 +738,7 @@ function render(){
   // timerId guarda tanto intervalos (visualización) como timeouts (cierre de
   // ritual): clearInterval cancela ambos, comparten el mismo espacio de ids.
   if(timerId){ clearInterval(timerId); timerId=null; }
+  if(view.name==='login' && document.querySelector('.lfx')) lfxCerrar(); // al cerrar sesión no queda nada de la cuenta en pantalla
   app.innerHTML='';
   const noChrome = view.name==='am'||view.name==='pm'||view.name==='login'||view.name==='onboarding'||view.name==='cierre';
   nav.style.display = noChrome ? 'none' : 'flex';
@@ -1063,7 +1117,7 @@ function renderAjustes(){
   th.querySelector('#td').onclick=async()=>{ state.theme='dark'; applyTheme(); await save(); render(); };
 
   const items=[
-    {t:'⭐ Mis metas', s:(state.goals||[]).length+' metas · por horizonte', v:'metas'},
+    {t:'⭐ Mis metas', s:metasActivas().length+' activas'+(()=>{ const n=(state.goals||[]).filter(g=>g.lograda).length; return n?' · '+n+(n===1?' lograda':' logradas'):''; })()+' · por horizonte', v:'metas'},
     {t:'Mis acciones', s:state.actions.length+' de 5 · diarias o por días de la semana', v:'acts'},
     {t:'Mis logros', s:state.logros.length+' de 100 · evidencia contra el miedo', v:'logros'},
     {t:'Tus datos', s:'respaldo, importar, copias locales y borrado', v:'datos'}
@@ -1125,6 +1179,9 @@ function validarRespaldo(obj){
       hor:Math.min(HOR_MAX,Math.max(1,parseInt(g.hor)||1)), principal:g.principal===true};
     if(typeof g.plan==='string') o.plan=str(g.plan);
     if(typeof g.created==='string'&&RE_DIA.test(g.created)) o.created=g.created;
+    if(typeof g.lograda==='string'&&RE_DIA.test(g.lograda)) o.lograda=g.lograda;
+    else if(typeof g.soltada==='string'&&RE_DIA.test(g.soltada)) o.soltada=g.soltada;
+    if(o.lograda||o.soltada) o.principal=false;
     return o; });
   const actions=(Array.isArray(P.actions)?P.actions:[]).filter(a=>a&&typeof a.id==='string'&&typeof a.name==='string').map(a=>{
     const o={id:a.id.slice(0,64), name:str(a.name), area:area(a.area), goalId:typeof a.goalId==='string'?a.goalId:null};
@@ -1716,9 +1773,27 @@ function readGoalForm(node){
 }
 function renderGoalEdit(gl,g){
   const f=el('<div class="card" style="margin-top:9px; border-color:var(--blue);"><div class="secthead">Editar meta</div>'+goalFormHTML(g)+
-    '<button class="btn primary" id="ok">Guardar cambios</button><button class="btn ghost" id="cx">Cancelar</button></div>');
+    '<button class="btn primary" id="ok">Guardar cambios</button><button class="btn ghost" id="cx">Cancelar</button>'+
+    '<div style="border-top:1px solid var(--line); margin-top:12px; padding-top:4px;">'+
+    '<button class="btn ghost" id="sl">Soltar esta meta</button>'+
+    '<div class="sub" style="font-size:11.5px; text-align:center;">Soltar también es avanzar: liberas energía para lo que hoy importa. Queda en tu historial.</div>'+
+    '<button class="btn ghost" id="del" style="color:var(--risk);">Borrar meta</button></div></div>');
   gl.appendChild(f);
   f.querySelector('#cx').onclick=()=>{ view.edit=null; render(); };
+  f.querySelector('#sl').onclick=async()=>{
+    if(!confirm('¿Soltar «'+g.name+'»? Sale de tus metas activas y queda en "Cerradas". Puedes reabrirla cuando quieras.')) return;
+    const n=cerrarMeta(g,'soltada');
+    view.edit=null; await save(); render();
+    toast(n.length?'Meta soltada. Sus acciones siguen como hábitos de vida.':'Meta soltada.');
+  };
+  f.querySelector('#del').onclick=async()=>{
+    if(!confirm('¿Borrar esta meta? Se elimina por completo. Si ya no te representa, "Soltar" la conserva en tu historial.')) return;
+    state.goals=state.goals.filter(x=>x.id!==g.id);
+    // Las acciones que servían a esta meta pasan a hábito de vida en vez
+    // de quedar apuntando a una meta que ya no existe.
+    state.actions.forEach(a=>{ if(a.goalId===g.id) a.goalId=null; });
+    view.edit=null; await save(); render();
+  };
   f.querySelector('#ok').onclick=async()=>{
     const d=readGoalForm(f);
     if(!d.name){toast('Escribe la meta.');return;}
@@ -1742,7 +1817,7 @@ function renderMetas(){
 
   view.open = view.open || { h1:true };
   HORIZONTES.forEach(b=>{
-    const metas=(state.goals||[]).filter(g=>horBucket(g.hor).id===b.id)
+    const metas=metasActivas().filter(g=>horBucket(g.hor).id===b.id)
       .sort((x,y)=>(y.principal-x.principal)||((x.hor||1)-(y.hor||1)));
     if(!metas.length) return;
     const abierto=!!view.open[b.id];
@@ -1771,8 +1846,8 @@ function renderMetas(){
         (g.why?' · '+esc(g.why):'')+'</div>'+
         (g.plan?'<div class="sub clamp3" style="margin-top:3px; font-size:11.5px;"><b>Plan:</b> '+esc(g.plan)+'</div>':'')+'</span>'+
         atag(A)+
-        '<button class="edit" aria-label="Editar">✎</button>'+
-        '<button class="edit" aria-label="Quitar">✕</button>';
+        '<button class="lchk" aria-label="Marcar como lograda"><i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></i></button>'+
+        '<button class="edit" aria-label="Editar">✎</button>';
       const btns=r.querySelectorAll('button');
       btns[0].onclick=async()=>{
         if(!g.principal && (g.hor||1)>1 && !confirm('Esta meta es a '+g.hor+' años. La principal debería ser de este año — la visualizarás cada mañana. ¿Marcarla igual?')) return;
@@ -1780,19 +1855,48 @@ function renderMetas(){
         await save(); render();
         if(!g.principal) toast('Meta principal: '+g.name);
       };
-      btns[1].onclick=()=>{ view.edit=g.id; render(); };
-      btns[2].onclick=async()=>{
-        if(confirm('¿Quitar esta meta?')){
-          state.goals=state.goals.filter(x=>x.id!==g.id);
-          // Las acciones que servían a esta meta pasan a hábito de vida en vez
-          // de quedar apuntando a una meta que ya no existe.
-          state.actions.forEach(a=>{ if(a.goalId===g.id) a.goalId=null; });
-          await save(); render();
-        }
-      };
+      btns[1].onclick=()=>lograrMeta(g,btns[1]);
+      btns[2].onclick=()=>{ view.edit=g.id; render(); };
       gl.appendChild(r);
     });
   });
+
+  // Cerradas: logradas primero (la más reciente arriba), luego soltadas.
+  const cerradas=(state.goals||[]).filter(g=>!activa(g))
+    .sort((x,y)=>(!!y.lograda-!!x.lograda)||String(y.lograda||y.soltada).localeCompare(String(x.lograda||x.soltada)));
+  if(cerradas.length){
+    const nL=cerradas.filter(g=>g.lograda).length, abierto=!!view.open.cerradas;
+    const sec=el('<div class="card">'+
+      '<button style="background:none; width:100%; text-align:left; padding:0; min-height:44px; display:flex; justify-content:space-between; align-items:center;">'+
+      '<span><span class="secthead" style="margin:0; display:inline;">Cerradas</span>'+
+      ' <span style="font-size:11px; color:var(--muted);">· '+(nL?nL+(nL===1?' lograda':' logradas'):'')+(nL&&cerradas.length>nL?' · ':'')+(cerradas.length>nL?(cerradas.length-nL)+(cerradas.length-nL===1?' soltada':' soltadas'):'')+'</span></span>'+
+      '<span style="color:var(--muted); font-size:13px;">'+(abierto?'▾':'▸')+'</span></button>'+
+      (abierto?'<div class="mlist"></div>':'')+'</div>');
+    app.appendChild(sec);
+    sec.querySelector('button').onclick=()=>{ view.open.cerradas=!abierto; render(); };
+    if(abierto){
+      const gl=sec.querySelector('.mlist');
+      cerradas.forEach(g=>{
+        const r=document.createElement('div');
+        r.className='act';
+        if(g.lograda) r.style.borderColor='var(--calm)';
+        r.innerHTML='<span class="cb" style="'+(g.lograda?'background:var(--calm); border-color:var(--calm);':'')+'" aria-hidden="true">'+(g.lograda?'✓':'')+'</span>'+
+          '<span class="aname">'+esc(g.name)+
+          '<div class="sub" style="margin-top:2px; font-size:11.5px;">'+
+          (g.lograda?'<span style="color:var(--calm); font-weight:600;">Lograda el '+fmtDateShort(g.lograda)+'</span>':'Soltada el '+fmtDateShort(g.soltada))+
+          (g.why?' · '+esc(g.why):'')+'</div></span>'+
+          atag(AREAS[g.area])+
+          '<button class="edit" aria-label="Reabrir">↺</button>';
+        r.querySelector('button').onclick=async()=>{
+          if(!confirm('¿Reabrir «'+g.name+'»? Vuelve a tus metas activas'+(g.lograda?' y sale de tus logros':'')+'.')) return;
+          reabrirMeta(g);
+          view.open[horBucket(g.hor).id]=true;
+          await save(); render(); toast('Meta reabierta.');
+        };
+        gl.appendChild(r);
+      });
+    }
+  }
 
   const add=el('<div class="card"><div class="secthead">Agregar meta</div>'+goalFormHTML(null)+
     '<button class="btn primary" id="ok">Agregar</button></div>');
@@ -1805,12 +1909,228 @@ function renderMetas(){
   };
 }
 
+/* ===== METAS CERRADAS: lograr, soltar, reabrir ===== */
+const logroDeMeta=g=>'Meta lograda: '+g.name+' ('+fmtDateShort(g.lograda)+')';
+// Cierra la meta (como = 'lograda' | 'soltada'): deja de ser la ⭐ y sus
+// acciones pasan a hábito de vida. Devuelve los ids de esas acciones para
+// poder deshacer.
+function cerrarMeta(g,como){
+  g[como]=todayStr(); g.principal=false;
+  const ids=state.actions.filter(a=>a.goalId===g.id).map(a=>a.id);
+  state.actions.forEach(a=>{ if(a.goalId===g.id) a.goalId=null; });
+  if(como==='lograda') state.logros.push(logroDeMeta(g));
+  return ids;
+}
+function reabrirMeta(g){
+  if(g.lograda){ const i=state.logros.lastIndexOf(logroDeMeta(g)); if(i>=0) state.logros.splice(i,1); }
+  delete g.lograda; delete g.soltada;
+}
+function lograrMeta(g,btn){
+  if(document.querySelector('.lfx')) return; // ya hay una celebración en curso
+  const eraPrincipal=!!g.principal;
+  const acts=cerrarMeta(g,'lograda');
+  if(view.open) view.open.cerradas=true; // al volver, la meta se ve en "Cerradas"
+  save(); // la celebración no espera a la red; si falla, save() avisa con un toast
+  celebrarMeta({g, btn, eraPrincipal, acts:acts.length, gov:govEnRiesgo(todayStr()),
+    deshacer:async()=>{
+      reabrirMeta(g);
+      if(eraPrincipal && !principal()) g.principal=true;
+      state.actions.forEach(a=>{ if(acts.includes(a.id) && a.goalId===null) a.goalId=g.id; });
+      await save(); render(); toast('Listo: la meta sigue abierta.');
+    }});
+}
+
+/* ===== CELEBRACIÓN "META LOGRADA" =====
+   Escenario a pantalla completa fuera de .app (no es una vista: no pasa por
+   el router). Secuencia: brasas que se juntan en el check → explosión →
+   bola de fuego que sube → sus brasas trazan un ✓ de fuego que arde y se
+   deshace en chispas. Canvas propio, sin librerías; colores leídos de los
+   tokens. Fuera del ritual: no suma fricción al camino crítico (regla 10). */
+const LFX={P:[],E:[],raf:0,last:0,gen:0,timers:[],nodos:[],W:0,H:0,cx:null,ac:null,m:null,nb:null};
+const lfxR=(a,b)=>a+Math.random()*(b-a), lfxPick=a=>a[Math.random()*a.length|0], TAU=Math.PI*2;
+function lfxAdd(o){ LFX.P.push(Object.assign({t:0,L:120,vx:0,vy:0,g:0,d:1,s:3,alpha:1,delay:0},o)); lfxStart(); }
+function lfxEmit(fn,frames){ LFX.E.push({fn,left:frames}); lfxStart(); }
+function lfxStart(){ if(!LFX.raf&&LFX.cx){ LFX.last=performance.now(); LFX.raf=requestAnimationFrame(lfxLoop); } }
+function lfxLoop(now){
+  const k=Math.min(3,(now-LFX.last)/16.67), c=LFX.cx; LFX.last=now; // k: pasos de 60 fps (igual en pantallas de 120 Hz)
+  LFX.E.forEach(e=>{e.fn(k); e.left-=k;}); LFX.E=LFX.E.filter(e=>e.left>0);
+  LFX.P.forEach(p=>lfxStep(p,k)); LFX.P=LFX.P.filter(p=>p.t<p.L);
+  c.clearRect(0,0,LFX.W,LFX.H); c.globalCompositeOperation='lighter';
+  LFX.P.forEach(p=>{
+    if(p.delay>0) return;
+    const life=p.t/p.L; let a=p.alpha*(p.fade===false?1:Math.min(1,(1-life)*2.2));
+    if(p.tw) a*=.5+.5*Math.sin(p.t*p.tw);
+    if(a<=.01) return;
+    c.fillStyle=c.strokeStyle=p.c;
+    if(p.ring){ c.globalAlpha=Math.min(1,p.alpha*(1-life)); c.lineWidth=Math.max(.5,p.lw*(1-life));
+      c.beginPath(); c.arc(p.x,p.y,p.s,0,TAU); c.stroke(); return; }
+    c.globalAlpha=Math.min(1,a)*.22; c.beginPath(); c.arc(p.x,p.y,p.s*2.6,0,TAU); c.fill();
+    c.globalAlpha=Math.min(1,a); c.beginPath(); c.arc(p.x,p.y,p.s,0,TAU); c.fill();
+  });
+  c.globalAlpha=1;
+  if(LFX.P.length||LFX.E.length) LFX.raf=requestAnimationFrame(lfxLoop);
+  else { LFX.raf=0; c.clearRect(0,0,LFX.W,LFX.H); }
+}
+function lfxStep(p,k){
+  if(p.delay>0){ p.delay-=k; return; }
+  p.t+=k;
+  // Modo "destino": viaja con easing hasta (tx,ty), se sostiene `hold` y luego
+  // se suelta como brasa (o muere, si `die`).
+  if(p.tx!=null&&!p.freed){
+    if(p.t<p.T){ const e=1-Math.pow(1-p.t/p.T,3); p.x=p.sx+(p.tx-p.sx)*e; p.y=p.sy+(p.ty-p.sy)*e; return; }
+    if(p.t<p.T+(p.hold||0)){ p.x=p.tx+lfxR(-.5,.5); p.y=p.ty+lfxR(-.5,.5); return; }
+    p.freed=true; if(p.die){ p.t=p.L; return; } p.vx=lfxR(-.8,.8); p.vy=lfxR(-1,.3);
+  }
+  const dk=Math.pow(p.d,k); p.vx*=dk; p.vy=p.vy*dk+p.g*k;
+  p.x+=(p.vx+(p.sway?Math.sin(p.t/p.sw+p.ph)*p.sway:0))*k; p.y+=p.vy*k;
+  if(p.grow) p.s+=p.grow*k;
+}
+const lfxRing=(x,y,c,grow,L,lw)=>lfxAdd({x,y,ring:true,s:6,grow,L,lw,c});
+
+// Sonido sintetizado con Web Audio (sin archivos). 'ambient' respeta el
+// interruptor de silencio del iPhone donde existe navigator.audioSession.
+function lfxAudio(){
+  try{
+    if(!LFX.ac){ if(navigator.audioSession) navigator.audioSession.type='ambient';
+      LFX.ac=new (window.AudioContext||window.webkitAudioContext)(); LFX.m=LFX.ac.createGain(); LFX.m.gain.value=.45; LFX.m.connect(LFX.ac.destination); }
+    if(LFX.ac.state==='suspended') LFX.ac.resume();
+    return LFX.ac;
+  }catch(e){ return null; }
+}
+function lfxTone(f,t,dur,type,vol,f2){ const a=lfxAudio(); if(!a) return;
+  const o=a.createOscillator(), g=a.createGain(), s=a.currentTime+t;
+  o.type=type||'sine'; o.frequency.setValueAtTime(f,s); if(f2) o.frequency.exponentialRampToValueAtTime(f2,s+dur);
+  g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(vol,s+.015); g.gain.exponentialRampToValueAtTime(.0001,s+dur);
+  o.connect(g); g.connect(LFX.m); o.start(s); o.stop(s+dur+.05); }
+function lfxNoise(t,dur,vol,f1,f2,q){ const a=lfxAudio(); if(!a) return;
+  if(!LFX.nb){ LFX.nb=a.createBuffer(1,a.sampleRate*2,a.sampleRate); const d=LFX.nb.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; }
+  const src=a.createBufferSource(), fl=a.createBiquadFilter(), g=a.createGain(), s=a.currentTime+t;
+  src.buffer=LFX.nb; fl.type='bandpass'; fl.Q.value=q||1; fl.frequency.setValueAtTime(f1,s); fl.frequency.exponentialRampToValueAtTime(f2,s+dur);
+  g.gain.setValueAtTime(.0001,s); g.gain.exponentialRampToValueAtTime(vol,s+dur*.3); g.gain.exponentialRampToValueAtTime(.0001,s+dur);
+  src.connect(fl); fl.connect(g); g.connect(LFX.m); src.start(s); src.stop(s+dur+.05); }
+const LFXS={
+  whoosh:d=>lfxNoise(0,d,.4,180,3800,1.1),
+  boom:()=>{ lfxTone(110,0,1,'sine',.7,32); lfxNoise(0,.8,.55,900,70,.7); },
+  chord:b=>{ [1,1.26,1.5,2].forEach((m,i)=>{ lfxTone(b*m,.07*i,1.6,'triangle',.13); lfxTone(b*m*2,.07*i,1,'sine',.035); }); },
+  sparkle:n=>{ for(let i=0;i<n;i++) lfxTone(lfxR(1800,4200),lfxR(0,.9),.15,'sine',.05); },
+  fuego:()=>{ for(let i=0;i<26;i++) lfxNoise(lfxR(0,2.4),lfxR(.02,.06),lfxR(.08,.2),lfxR(1500,3500),900,2); lfxNoise(0,2.4,.08,300,500,.5); },
+  tick:p=>lfxTone(1100+p*1100,0,.035,'square',.025)
+};
+
+// Puntos repartidos por longitud a lo largo de un ✓ centrado en (x,y).
+function lfxCheckPts(x,y,r,n){
+  const V=[[-.62,0],[-.18,.44],[.66,-.48]].map(([a,b])=>[x+a*r,y+b*r]);
+  const seg=[]; let tot=0;
+  for(let i=0;i<V.length-1;i++){ const l=Math.hypot(V[i+1][0]-V[i][0],V[i+1][1]-V[i][1]); seg.push(l); tot+=l; }
+  const out=[];
+  for(let j=0;j<n;j++){ let d=j/(n-1)*tot, i=0; while(i<seg.length-1&&d>seg[i]){ d-=seg[i]; i++; }
+    const f=Math.min(1,d/seg[i]), A=V[i], B=V[i+1]; out.push([A[0]+(B[0]-A[0])*f, A[1]+(B[1]-A[1])*f]); }
+  return out;
+}
+function lfxCerrar(){
+  LFX.gen++; LFX.timers.forEach(clearTimeout); LFX.timers=[];
+  if(LFX.raf) cancelAnimationFrame(LFX.raf);
+  LFX.raf=0; LFX.P=[]; LFX.E=[]; LFX.cx=null;
+  LFX.nodos.forEach(n=>n.remove()); LFX.nodos=[];
+}
+function celebrarMeta(o){
+  lfxCerrar();
+  const g=o.g, gen=LFX.gen, hoy=todayStr();
+  const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const F=['--fire1','--fire2','--fire3'].map(css), hot=css('--stage-text');
+  const at=(ms,fn)=>LFX.timers.push(setTimeout(()=>{ if(gen===LFX.gen) fn(); },ms));
+  const dias=g.created?diasEntre(g.created,hoy):0;
+  // Regla 1: con un gobernador en riesgo no se invita a "lo siguiente".
+  const nota='Sumada a tus logros'+
+    (o.acts?' · '+(o.acts===1?'su acción sigue':'sus '+o.acts+' acciones siguen')+' como hábito de vida':'')+'.'+
+    (o.gov?'<br>Disfrútalo. Antes de lo siguiente, descansa.':(o.eraPrincipal?'<br>Tu ⭐ queda libre: elige la siguiente cuando quieras.':''));
+
+  const stage=el('<div class="lfx" aria-hidden="true"></div>').firstChild;
+  const cv=document.createElement('canvas'); cv.className='lfx-cv';
+  const flash=el('<div class="lfx-flash"></div>').firstChild;
+  const txt=el('<div class="lfx-txt" role="status" aria-live="polite">'+
+    '<div class="lfx-ttl" aria-label="Meta lograda">'+[...'Meta lograda'].map((ch,i)=>'<span style="animation-delay:'+i*45+'ms">'+(ch===' '?'&nbsp;':ch)+'</span>').join('')+'</div>'+
+    '<div class="lfx-r lfx-meta" style="transition-delay:.35s">'+esc(g.name)+'</div>'+
+    (dias>=1?'<div class="lfx-r lfx-dias" style="transition-delay:.55s"><span class="lfx-cnt">0</span> '+(dias===1?'día':'días')+' persiguiéndola</div>':'')+
+    (g.why?'<div class="lfx-r lfx-why" style="transition-delay:.9s">Tu propósito era <b>“'+esc(g.why)+'”</b>. Lo cumpliste.</div>':'')+
+    '<div class="lfx-r lfx-note" style="transition-delay:1.2s">'+nota+'</div>'+
+    '<div class="lfx-r lfx-hint" style="transition-delay:1.6s">Toca para continuar<br>'+
+    '<button class="lfx-undo">¿Fue un toque por error? Deshacer</button></div></div>').firstChild;
+  LFX.nodos=[stage,cv,txt,flash];
+  LFX.nodos.forEach(n=>document.body.appendChild(n));
+
+  let puede=false;
+  const cerrar=()=>{ if(!puede) return; lfxCerrar(); render(); };
+  stage.onclick=cerrar; txt.onclick=cerrar;
+  txt.querySelector('.lfx-undo').onclick=e=>{ e.stopPropagation(); lfxCerrar(); o.deshacer(); };
+
+  const mostrarTexto=()=>{
+    txt.classList.add('on'); requestAnimationFrame(()=>txt.classList.add('show'));
+    LFX.timers.push(setTimeout(()=>{ puede=true; },1500));
+    const cnt=txt.querySelector('.lfx-cnt');
+    if(cnt) at(650,()=>{ const t0=performance.now(); let lt=0;
+      (function f(n){ if(gen!==LFX.gen) return; const e=Math.min(1,(n-t0)/1300);
+        cnt.textContent=Math.round(dias*(1-Math.pow(1-e,3)));
+        if(n-lt>55&&e<1){ LFXS.tick(e); lt=n; }
+        if(e<1) requestAnimationFrame(f); else { cnt.classList.add('end'); LFXS.sparkle(5); } })(t0); });
+  };
+  const destello=suave=>{ flash.classList.toggle('soft',!!suave); flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); };
+  const sacudir=()=>[stage,txt].forEach(n=>{ n.classList.remove('lfx-shake'); void n.offsetWidth; n.classList.add('lfx-shake'); });
+
+  try{ if(navigator.vibrate) navigator.vibrate([30,60,40,60,80]); }catch(e){}
+  lfxAudio();
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches){
+    stage.classList.add('on'); mostrarTexto(); LFXS.chord(392); return;
+  }
+
+  const d=devicePixelRatio||1; LFX.W=innerWidth; LFX.H=innerHeight; const W=LFX.W, H=LFX.H;
+  cv.width=W*d; cv.height=H*d; cv.style.width=W+'px'; cv.style.height=H+'px';
+  LFX.cx=cv.getContext('2d'); LFX.cx.setTransform(d,0,0,d,0,0);
+  const b=o.btn&&o.btn.getBoundingClientRect(), X=b?b.left+b.width/2:W/2, Y=b?b.top+b.height/2:H/2;
+
+  // 1. Anticipación: las brasas se juntan en el check, que se enciende.
+  if(o.btn) o.btn.classList.add('go');
+  LFXS.whoosh(.9);
+  for(let i=0;i<110;i++){ const a=lfxR(0,TAU), r=lfxR(90,340), sx=X+Math.cos(a)*r, sy=Y+Math.sin(a)*r;
+    lfxAdd({x:sx,y:sy,sx,sy,tx:X,ty:Y,T:lfxR(22,40),delay:lfxR(0,18),die:true,L:999,s:lfxR(1.2,2.8),c:lfxPick(F)}); }
+  // 2. Explosión.
+  at(860,()=>{ destello(); stage.classList.add('on'); sacudir(); LFXS.boom();
+    lfxRing(X,Y,F[1],10,42,7); lfxRing(X,Y,F[2],6,50,3);
+    for(let i=0;i<160;i++){ const a=lfxR(0,TAU), v=lfxR(3,15);
+      lfxAdd({x:X,y:Y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,d:.94,g:-.04,L:lfxR(50,110),s:lfxR(1.5,3.6),c:lfxPick(F)}); } });
+  // 3. La bola de fuego sube con estela.
+  at(1100,()=>{ const t0=performance.now(), D=1500, y0=H+40, y1=Math.max(150,H*.24); LFXS.whoosh(1.3);
+    (function f(n){ if(gen!==LFX.gen) return;
+      const e=Math.min(1,(n-t0)/D), ee=1-Math.pow(1-e,3), x=W/2+Math.sin(e*Math.PI*2.4)*70*(1-e), y=y0+(y1-y0)*ee;
+      lfxAdd({x,y,s:lfxR(8,11),L:3,c:F[2],fade:false}); lfxAdd({x,y,s:lfxR(3,4.5),L:3,c:hot,fade:false});
+      for(let i=0;i<9;i++) lfxAdd({x:x+lfxR(-7,7),y:y+lfxR(0,14),vx:lfxR(-1,1),vy:lfxR(.6,2.8),d:.95,g:-.02,L:lfxR(30,65),s:lfxR(1.4,3.6),c:lfxPick(F)});
+      if(e<1) requestAnimationFrame(f); else llega(x,y); })(t0); });
+  // 4. Estalla arriba y sus brasas trazan un ✓ de fuego, de izquierda a derecha.
+  function llega(x,y){
+    LFXS.boom(); LFXS.chord(392); LFXS.sparkle(14); destello(true); sacudir();
+    lfxRing(x,y,F[2],9,42,6); lfxRing(x,y,F[1],5,55,3);
+    for(let i=0;i<120;i++){ const a=lfxR(0,TAU), v=lfxR(3,12);
+      lfxAdd({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,d:.93,g:-.03,L:lfxR(40,80),s:lfxR(1.4,3.2),c:lfxPick(F)}); }
+    const r0=Math.min(W,H)*.24, n=170, forma=[];
+    lfxCheckPts(x,y,r0,n).forEach(([tx,ty],i)=>{ for(let j=0;j<3;j++){ const px=tx+lfxR(-6,6), py=ty+lfxR(-6,6); forma.push([px,py]);
+      lfxAdd({x,y,sx:x,sy:y,tx:px,ty:py,T:18+i/n*38+lfxR(0,6),hold:lfxR(100,125),L:lfxR(250,320),s:lfxR(1.6,3),c:lfxPick(F),tw:lfxR(.12,.3),g:-.035,d:.985}); } });
+    LFXS.fuego();
+    // El ✓ arde: llamitas que se desprenden mientras se sostiene.
+    at(500,()=>lfxEmit(k=>{ for(let i=0;i<3;i++) if(Math.random()<k){ const [px,py]=lfxPick(forma);
+      lfxAdd({x:px,y:py,vx:lfxR(-.3,.3),vy:lfxR(-.6,-2.2),d:.98,g:-.03,L:lfxR(22,45),s:lfxR(1.2,2.6),c:lfxPick(F)}); } },150));
+    // Brasas que suben desde abajo mientras se lee el texto.
+    lfxEmit(k=>{ if(Math.random()<1.6*k) lfxAdd({x:lfxR(0,W),y:H+5,vy:lfxR(-1.2,-3.4),g:-.006,L:lfxR(150,260),s:lfxR(1,2.8),c:lfxPick(F),
+      sway:lfxR(.3,1.1),sw:lfxR(15,30),ph:lfxR(0,TAU),tw:lfxR(.08,.2)}); },480);
+    at(300,mostrarTexto);
+  }
+}
+
 /* ===== ACCIONES ===== */
 // Formulario compartido por "Agregar acción" y "Editar acción". a = acción a editar o null.
 function actionFormHTML(a){
   const v=a||{name:'',area:'personal',goalId:null};
-  const anuales=(state.goals||[]).filter(g=>(g.hor||1)<=1);
-  const otras=(state.goals||[]).filter(g=>(g.hor||1)>1);
+  const anuales=metasActivas().filter(g=>(g.hor||1)<=1);
+  const otras=metasActivas().filter(g=>(g.hor||1)>1);
   const sel=id=>id===v.goalId?' selected':'';
   const opts='<option value="">— hábito de vida (sin meta) —</option>'+
     anuales.map(g=>'<option value="'+g.id+'"'+sel(g.id)+'>'+esc(g.name)+(g.principal?' ⭐':'')+'</option>').join('')+
