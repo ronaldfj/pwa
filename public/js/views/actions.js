@@ -1,24 +1,31 @@
-/* Mis acciones: máximo 5 (regla 5), cada una diaria o de algunos días,
-   ligada a una meta o como hábito de vida. */
+/* Mis acciones: cada una diaria o de algunos días, ligada a una meta o como
+   hábito de vida. Regla 5: ningún día puede tener más de 5 acciones; el
+   total no tiene tope, así se pueden repartir en la semana. */
 
 import { append, div, esc, toast, areaTag, areaOptions, backButton } from '../ui/dom.js';
 import { go, view, render } from '../ui/router.js';
 import { state, save } from '../store.js';
 import { activeGoals, goalById, goalByName } from '../goals.js';
 import { AREAS, SUGGESTED_ACTIONS } from '../content.js';
-import { WEEK_ORDER, WEEKDAY_LETTERS, WEEKDAY_NAMES } from '../dates.js';
-import { MAX_ACTIONS, frequencyText } from '../engine.js';
+import { WEEK_ORDER, WEEKDAY_LETTERS, WEEKDAY_NAMES, WEEKDAY_FULL_NAMES } from '../dates.js';
+import { frequencyText, overloadedWeekday, isWeekFull } from '../engine.js';
 
-const FULL_LIMIT_TEXT = 'Máximo 5. Suelta una primero.';
+/** Si con estas acciones algún día pasa del máximo, avisa cuál y devuelve false. */
+function fitsEveryDay(actions){
+  const over = overloadedWeekday(actions);
+  if(!over) return true;
+  toast('El ' + WEEKDAY_FULL_NAMES[over.weekday] + ' te tocarían ' + over.count + ' acciones. Máximo 5 por día: quita ese día o suelta otra.');
+  return false;
+}
 
 export function renderActions(){
   backButton(() => go('ajustes'));
   const list = append('<div class="card"><div class="q">Mis acciones</div>' +
-    '<div class="sub">Recomendado: 3 · máximo: 5. El método pide profundidad, no volumen. Idealmente al menos una apunta a tu meta principal ⭐. Cada acción puede ser diaria, semanal o de algunos días: solo cuenta los días que le tocan.</div><div id="cur"></div></div>').querySelector('#cur');
+    '<div class="sub">Recomendado: 3 por día · máximo: 5 por día. El método pide profundidad, no volumen. Idealmente al menos una apunta a tu meta principal ⭐. Cada acción puede ser diaria, semanal o de algunos días: solo cuenta los días que le tocan.</div><div id="cur"></div></div>').querySelector('#cur');
   state.actions.forEach(a => list.appendChild(view.edit === a.id ? actionEditor(a) : actionRow(a)));
 
-  if(state.actions.length >= MAX_ACTIONS){
-    append('<div class="card" style="color:var(--warn); font-size:13px;">Llegaste al máximo de 5. Para agregar otra, suelta una.</div>');
+  if(isWeekFull(state.actions)){
+    append('<div class="card" style="color:var(--warn); font-size:13px;">Todos tus días ya tienen 5 acciones. Para agregar otra, suelta una o quítale días a alguna.</div>');
     return;
   }
   renderAddAction();
@@ -54,6 +61,8 @@ function actionEditor(action){
   form.querySelector('#ok').onclick = async () => {
     const data = readActionForm(form);
     if(!data) return;
+    const updated = state.actions.map(a => a.id === action.id ? applyActionData({ ...a }, data) : a);
+    if(!fitsEveryDay(updated)) return;
     applyActionData(action, data);
     view.edit = null;
     await save();
@@ -70,7 +79,9 @@ function renderAddAction(){
   card.querySelector('#ok').onclick = async () => {
     const data = readActionForm(card);
     if(!data) return;
-    state.actions.push(applyActionData({ id: 'a' + Date.now() }, data));
+    const added = applyActionData({ id: 'a' + Date.now() }, data);
+    if(!fitsEveryDay([...state.actions, added])) return;
+    state.actions.push(added);
     await save();
     render();
   };
@@ -85,9 +96,10 @@ function renderSuggestions(){
     button.className = 'act';
     button.innerHTML = '<span class="cb" style="border-style:dashed; color:var(--muted);">+</span><span class="aname">' + esc(s.name) + '</span>' + areaTag(AREAS[s.area]);
     button.onclick = async () => {
-      if(state.actions.length >= MAX_ACTIONS){ toast(FULL_LIMIT_TEXT); return; }
       const goal = s.goal ? goalByName(s.goal) : null;
-      state.actions.push({ id: 'a' + Date.now(), name: s.name, area: s.area, goalId: goal ? goal.id : null });
+      const added = { id: 'a' + Date.now(), name: s.name, area: s.area, goalId: goal ? goal.id : null };   // diaria
+      if(!fitsEveryDay([...state.actions, added])) return;
+      state.actions.push(added);
       await save();
       render();
     };

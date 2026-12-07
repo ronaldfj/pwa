@@ -63,8 +63,10 @@ El SDK modular de Firebase es la única dependencia (CDN, sin npm).
    solo corta la racha. Nunca castigar promedios con días faltantes.
 4. **La racha se CALCULA, nunca se almacena** como contador. Siempre derivada
    de `logs` (función `streak`).
-5. **Máximo 5 acciones diarias** (recomendado 3). El método pide profundidad,
-   no volumen. No subir este límite.
+5. **Máximo 5 acciones por día** (recomendado 3): ningún día de la semana puede
+   tener más de 5 acciones que le toquen. El total no tiene tope, así se pueden
+   repartir en la semana (`overloadedWeekday` en engine.js). El método pide
+   profundidad, no volumen. No subir el límite por día.
 6. **Una sola meta principal (⭐) a la vez.** Marcar una desmarca la anterior.
    Alimenta la visualización matutina. Advertir si se marca una a >1 año.
 7. **Con menos de 5 noches registradas en 7 días: estado "calibrando"** —
@@ -173,7 +175,7 @@ pisaba el real al reconectar.
   de compartir (Guardar en Archivos).
 - **Importar:** valida tipos y rangos de todo el archivo, muestra vista previa
   y **fusiona**: lo existente siempre gana; solo se agregan metas, acciones,
-  logros y días que faltan. Respeta máximo 5 acciones y una sola ⭐.
+  logros y días que faltan. Respeta máximo 5 acciones por día y una sola ⭐.
 - **Copias locales:** IndexedDB propia (`fenix-backups`), una al día y antes
   de importar, borrar o migrar; se guardan las últimas 7 por cuenta y se
   borran al cerrar sesión (privacidad en dispositivo compartido).
