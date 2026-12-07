@@ -70,7 +70,7 @@ function renderRock(){
     '<div class="q">¿Cuál es tu roca de hoy?</div>' +
     '<div class="sub">El 20% que produce el 80%. Elígela y espérala con confianza: lo que esperas, tiende a materializarse.</div>' +
     '<div id="list"></div></div>').querySelector('#list');
-  const scheduled = actionsOn(state.actions, today);
+  const scheduled = actionsOn(state.actions, today, state.logs);
   if(!scheduled.length){
     list.appendChild(div('<div class="sub" style="margin-top:10px;">Hoy no te toca ninguna acción. Tu roca puede ser simplemente estar presente.</div>'));
     const finish = div('<button class="btn primary">Cerrar mi mañana</button>');

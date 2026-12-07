@@ -12,7 +12,7 @@ import { goalById, mainGoal } from '../goals.js';
 import { AREAS, AREA_KEYS } from '../content.js';
 import { todayKey, addDays, MONTHS_SHORT, WEEKDAY_NAMES, elapsedText } from '../dates.js';
 import {
-  streak, record, diagnose, nextStep, fenixState, firstLogDay, actionsOn, weekProgress, frequencyText,
+  streak, record, diagnose, nextStep, fenixState, firstLogDay, actionsOn, availableOn, weekProgress, frequencyText,
   areaBalance, neglectedArea, neglectText, isGovernorAtRisk, BALANCE_WINDOW_DAYS, NIGHT_CUTOFF_HOUR,
   GOVERNOR_RISK, GOVERNOR_WARNING, TREND_RISK, TREND_WARNING
 } from '../engine.js';
@@ -180,7 +180,7 @@ function renderMainGoal(today){
   if(!goal) return;
   const years = goal.hor || 1;
   const goalActions = state.actions.filter(a => a.goalId === goal.id);
-  const progress = weekProgress(state.logs, goalActions, today);
+  const progress = weekProgress(state.logs, state.actions, today, a => a.goalId === goal.id);
   const pct = progress.total ? Math.round(progress.done / progress.total * 100) : 0;
   const card = append('<button class="card" style="width:100%; text-align:left; display:block;">' +
     '<div class="secthead" style="margin-bottom:4px;">⭐ Meta principal <span style="color:var(--star-text); text-transform:none; letter-spacing:0;">· a ' + years + ' ' + plural(years, 'año', 'años') + (goal.created ? ' · ' + elapsedText(goal.created) : '') + '</span></div>' +
@@ -195,12 +195,14 @@ function renderMainGoal(today){
   card.firstChild.onclick = () => go(goalActions.length ? 'metas' : 'acts');
 }
 
-/* ----- 6. Acciones de hoy ----- */
+/* ----- 6. Acciones de hoy (hasta 5 de tu menú) ----- */
 function renderTodayActions(today){
   const day = state.logs[today] || {};
   const done = (day.pm && day.pm.done) || [];
-  const scheduled = actionsOn(state.actions, today), notToday = state.actions.length - scheduled.length;
-  const list = append('<div class="card"><div class="secthead">Tus acciones de hoy</div><div id="al"></div></div>').querySelector('#al');
+  const scheduled = actionsOn(state.actions, today, state.logs);
+  const others = availableOn(state.actions, today).length - scheduled.length;
+  const card = append('<div class="card"><div class="secthead">Tus acciones de hoy</div><div id="al"></div></div>').firstChild;
+  const list = card.querySelector('#al');
   if(!scheduled.length) list.appendChild(div('<div class="sub" style="margin:0;">Hoy no te toca ninguna acción. Día libre de acciones: tus rituales siguen contando.</div>'));
   scheduled.forEach(a => {
     const isDone = done.includes(a.id);
@@ -209,7 +211,10 @@ function renderTodayActions(today){
       '<span style="flex:1;">' + esc(a.name) + (a.days ? '<div class="sub" style="margin:0; font-size:11px;">' + frequencyText(a) + '</div>' : '') + '</span>' +
       areaTag(AREAS[a.area]) + '</div>'));
   });
-  if(notToday > 0) list.appendChild(div('<div class="sub" style="margin-top:6px; font-size:11.5px;">' + notToday + ' ' + plural(notToday, 'acción no toca', 'acciones no tocan') + ' hoy.</div>'));
+  // Con el día cerrado ya no se cambia: el cumplimiento de esa noche se midió contra estas.
+  if(day.pm || day.rec || !(others > 0 || scheduled.length > 1)) return;
+  if(others > 0) list.appendChild(div('<div class="sub" style="margin-top:6px; font-size:11.5px;">' + others + ' ' + plural(others, 'acción más', 'acciones más') + ' en tu menú para hoy.</div>'));
+  card.appendChild(div('<button class="btn ghost" id="choose" style="text-align:left; padding-left:0;">Elegir las de hoy</button>')).firstChild.onclick = () => go('elegir');
 }
 
 /* ----- 7. Constancia: últimas 4 semanas ----- */

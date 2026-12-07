@@ -2,13 +2,13 @@
    gobernadores (paz y energía en la misma pantalla; al elegir ambos el día
    se cierra solo). Debe seguir siendo completable en toques rápidos (regla 10). */
 
-import { append, div, areaTag, ritualSteps, backButton, scalePicker, esc } from '../ui/dom.js';
+import { append, div, areaTag, ritualSteps, backButton, scalePicker, esc, toast } from '../ui/dom.js';
 import { go, view, render } from '../ui/router.js';
 import { pulse, prepareClosing, showClosing } from './ritual-close.js';
 import { state, save } from '../store.js';
 import { AREAS } from '../content.js';
 import { todayKey, formatDayShort } from '../dates.js';
-import { actionsOn, nightDay, GOVERNOR_RISK } from '../engine.js';
+import { actionsOn, availableOn, nightDay, GOVERNOR_RISK, MAX_ACTIONS_PER_DAY } from '../engine.js';
 
 const AUTO_CLOSE_MS = 600;
 
@@ -43,16 +43,33 @@ function renderActionsDone(day, when){
     '<button class="btn ghost" id="rec">' + when.Today + ' fue día de recuperación (racha se conserva)</button></div>');
   const list = card.querySelector('#list');
   const rock = (state.logs[day] && state.logs[day].am) ? state.logs[day].am.roca : null;
-  const scheduled = actionsOn(state.actions, day);
+  const scheduled = actionsOn(state.actions, day, state.logs);
   if(!scheduled.length) list.appendChild(div('<div class="sub" style="margin-top:8px;">No te tocaba ninguna acción. Sigue con tu gratitud y tus gobernadores.</div>'));
   scheduled.slice().sort((a, b) => (b.id === rock) - (a.id === rock))   // la roca primero
     .forEach(a => list.appendChild(doneToggle(a, a.id === rock)));
+  renderOtherFromMenu(list, day, scheduled);
   card.querySelector('#n').onclick = () => goToStep(2);
   card.querySelector('#rec').onclick = () => markRecovery(day);
 }
 
+/**
+ * Fuera del camino rápido (regla 10): si hiciste otra acción de tu menú, se
+ * marca aquí y se suma a las del día, sin pasar de 5.
+ */
+function renderOtherFromMenu(list, day, scheduled){
+  const others = availableOn(state.actions, day).filter(a => !scheduled.includes(a));
+  if(!others.length || scheduled.length >= MAX_ACTIONS_PER_DAY) return;
+  const extra = () => others.filter(a => view.done.includes(a.id)).length;
+  const fits = () => scheduled.length + extra() < MAX_ACTIONS_PER_DAY;
+  const showOthers = () => others.forEach(a => list.appendChild(doneToggle(a, false, fits)));
+  if(extra()) return showOthers();   // al editar una noche con extras, se ven de una vez
+  const open = div('<button class="btn ghost" style="text-align:left; padding-left:0;">+ Hice otra de mi menú</button>').firstChild;
+  open.onclick = () => { open.remove(); showOthers(); };
+  list.appendChild(open);
+}
+
 /** Botón que marca/desmarca una acción. Se repinta solo él, para no saltar el scroll. */
-function doneToggle(action, isRock){
+function doneToggle(action, isRock, canAdd = () => true){
   const button = document.createElement('button');
   const paint = () => {
     const done = view.done.includes(action.id);
@@ -64,18 +81,22 @@ function doneToggle(action, isRock){
   paint();
   button.onclick = () => {
     const i = view.done.indexOf(action.id);
-    if(i >= 0) view.done.splice(i, 1); else view.done.push(action.id);
+    if(i >= 0) view.done.splice(i, 1);
+    else if(!canAdd()){ toast('Máximo 5 por día.'); return; }
+    else view.done.push(action.id);
     paint();
   };
   return button;
 }
 
-/** Día de recuperación: congela la racha (regla 2). Conserva la mañana si la hubo. */
+/** Día de recuperación: congela la racha (regla 2). Conserva la mañana y la elección de acciones si las hubo. */
 async function markRecovery(day){
   const current = state.logs[day];
   if(current && current.pm && !confirm('Ya registraste esa noche. ¿Reemplazarla por un día de recuperación? Se perderá lo registrado (gratitud, gobernadores).')) return;
   const before = pulse();
-  state.logs[day] = (current && current.am) ? { am: current.am, rec: true } : { rec: true };
+  state.logs[day] = { rec: true };
+  if(current && current.am) state.logs[day].am = current.am;
+  if(current && current.sel) state.logs[day].sel = current.sel;
   const closing = prepareClosing('rec', before);
   await save([day]);
   showClosing(closing);
@@ -119,11 +140,17 @@ function renderGovernors(day, yesterday, when){
 
 async function closeNight(day, yesterday){
   if(view.name !== 'pm') return;   // salió con "Volver" antes de que se cerrara
-  const total = actionsOn(state.actions, day).length, before = pulse();
+  const before = pulse();
   const edited = !!(state.logs[day] && state.logs[day].pm);
   state.logs[day] = state.logs[day] || {};
   delete state.logs[day].rec;   // rec y pm son excluyentes
-  state.logs[day].pm = { done: view.done.slice(), pct: total ? view.done.length / total : null, grat: view.grat || [], paz: view.paz, ener: view.ener };
+  // Lo cumplido fuera de las del día (desde "Hice otra de mi menú") se suma a ellas.
+  const ids = actionsOn(state.actions, day, state.logs).map(a => a.id);
+  const extras = view.done.filter(id => !ids.includes(id) && availableOn(state.actions, day).some(a => a.id === id));
+  const dayIds = extras.length ? ids.concat(extras).slice(0, MAX_ACTIONS_PER_DAY) : ids;
+  if(extras.length) state.logs[day].sel = dayIds;
+  const total = dayIds.length, doneCount = view.done.filter(id => dayIds.includes(id)).length;
+  state.logs[day].pm = { done: view.done.slice(), pct: total ? doneCount / total : null, grat: view.grat || [], paz: view.paz, ener: view.ener };
   const closing = prepareClosing('pm', before, { yesterday, edited,
     lowGovernor: view.paz < GOVERNOR_RISK || view.ener < GOVERNOR_RISK });
   await save([day]);

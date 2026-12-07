@@ -12,33 +12,35 @@ export const GOVERNOR_WARNING = 6.5;       // por debajo, sin llegar a riesgo = 
 export const TREND_RISK = -2;              // caída vs. semana previa que dispara riesgo
 export const TREND_WARNING = -1;           // caída menor: solo alerta visual
 const HIGH_COMPLETION = 70;         // % de cumplimiento en 7 días que cuenta como alto
-export const MAX_ACTIONS_PER_DAY = 5;      // regla 5: acciones que tocan un mismo día (el total no tiene tope)
+export const MAX_ACTIONS_PER_DAY = 5;      // regla 5: acciones de un mismo día (el menú no tiene tope)
 
-/* ----- Frecuencia de las acciones ----- */
-// action.days: días en que toca (numeración de Date.getDay, 0 = domingo).
+/* ----- Acciones de cada día ----- */
+// state.actions es el menú: no tiene tope. Cada día tocan hasta 5 (regla 5):
+// las elegidas ese día (`sel` del día); si no eligió, las de su última
+// elección; si nunca eligió, las primeras 5 que tocan por sus días.
+
+// action.days: días en que está disponible (numeración de Date.getDay, 0 = domingo).
 // Ausente = diaria; así las acciones creadas antes de este campo siguen igual.
 export function isScheduled(action, day){
   return !action.days || action.days.includes(weekdayOf(day));
 }
-/** Acciones que tocan ese día: el denominador de todo cumplimiento. */
-export function actionsOn(actions, day){
+/** Acciones del menú disponibles ese día según sus días. */
+export function availableOn(actions, day){
   return actions.filter(a => isScheduled(a, day));
 }
-/** Cuántas acciones tocan cada día de la semana (índice = Date.getDay). */
-export function actionsPerWeekday(actions){
-  const counts = [0, 0, 0, 0, 0, 0, 0];
-  actions.forEach(a => (a.days || [0, 1, 2, 3, 4, 5, 6]).forEach(d => counts[d]++));
-  return counts;
+/** La elección más reciente en o antes de `day` ([ids]), o null si nunca eligió. */
+function lastSelection(logs, day){
+  let latest = null;
+  for(const d in logs) if(d <= day && logs[d].sel && (!latest || d > latest)) latest = d;
+  return latest ? logs[latest].sel : null;
 }
-/** Primer día (de lunes a domingo) que pasa del máximo: {weekday, count}, o null si ninguno. */
-export function overloadedWeekday(actions){
-  const counts = actionsPerWeekday(actions);
-  const weekday = WEEK_ORDER.find(d => counts[d] > MAX_ACTIONS_PER_DAY);
-  return weekday === undefined ? null : { weekday, count: counts[weekday] };
-}
-/** true si ya no cabe ninguna acción más: los 7 días tienen el máximo. */
-export function isWeekFull(actions){
-  return actionsPerWeekday(actions).every(n => n >= MAX_ACTIONS_PER_DAY);
+/** Acciones que tocan ese día: el denominador de todo cumplimiento. */
+export function actionsOn(actions, day, logs = {}){
+  const chosen = logs[day] && logs[day].sel;
+  if(chosen) return actions.filter(a => chosen.includes(a.id)).slice(0, MAX_ACTIONS_PER_DAY);
+  const available = availableOn(actions, day), last = lastSelection(logs, day);
+  const repeated = last ? available.filter(a => last.includes(a.id)) : [];
+  return (repeated.length ? repeated : available).slice(0, MAX_ACTIONS_PER_DAY);
 }
 /** 'diaria', 'semanal · lun' o '3× semana · lun, mié, vie'. */
 export function frequencyText(action){
@@ -49,10 +51,12 @@ export function frequencyText(action){
 
 /* ----- Racha (regla 4: se calcula, nunca se guarda) ----- */
 export function firstLogDay(logs){
-  const days = Object.keys(logs).sort();
+  const days = Object.keys(logs).filter(d => isLived(logs[d])).sort();
   return days.length ? days[0] : null;
 }
 function hasRitual(day){ return !!day && !!(day.am || day.pm); }
+/** Día con ritual o recuperación. Un día con solo la elección de acciones no cuenta. */
+export function isLived(day){ return !!(day && (day.am || day.pm || day.rec)); }
 
 // Recorre el historial: recuperación congela, ritual suma, día vacío corta (reglas 2 y 3).
 function walkStreak(logs, from, to){
@@ -70,7 +74,7 @@ function walkStreak(logs, from, to){
 export function streak(logs, upTo){
   const start = firstLogDay(logs);
   if(!start) return 0;
-  const end = (!logs[upTo] && upTo > start) ? addDays(upTo, -1) : upTo;
+  const end = (!isLived(logs[upTo]) && upTo > start) ? addDays(upTo, -1) : upTo;
   return walkStreak(logs, start, end).current;
 }
 /** Racha más larga del historial hasta `upTo`. */
@@ -140,14 +144,16 @@ export function isGovernorAtRisk(logs, today){
   return false;
 }
 
-/** Acciones cumplidas / que tocaban en las noches registradas de los últimos 7 días. */
-export function weekProgress(logs, actions, endDay){
+/**
+ * Acciones cumplidas / que tocaban en las noches registradas de los últimos 7
+ * días. `include` limita la cuenta (p. ej. a las acciones de una meta).
+ */
+export function weekProgress(logs, actions, endDay, include = () => true){
   let done = 0, total = 0;
   for(let i = 0; i < 7; i++){
     const d = addDays(endDay, -i), day = logs[d];
     if(!(day && day.pm)) continue;
-    actions.forEach(a => {
-      if(!isScheduled(a, d)) return;
+    actionsOn(actions, d, logs).filter(include).forEach(a => {
       total++;
       if(day.pm.done && day.pm.done.includes(a.id)) done++;
     });
@@ -202,7 +208,11 @@ export function areaBalance(logs, actions, today){
   });
   const withActions = AREA_KEYS.map(k => result[k]).filter(r => r.actions.length);
   const attended = (r, day) => (day.pm.done || []).some(id => r.ids.has(id));
-  const hadSomething = (r, d) => r.actions.some(a => isScheduled(a, d));
+  const dayActions = new Map();   // día → ids que tocaban (se calcula una vez por día)
+  const hadSomething = (r, d) => {
+    if(!dayActions.has(d)) dayActions.set(d, new Set(actionsOn(actions, d, logs).map(a => a.id)));
+    return r.actions.some(a => dayActions.get(d).has(a.id));
+  };
 
   for(let i = 0; i < BALANCE_WINDOW_DAYS; i++){
     const d = addDays(today, -i), day = logs[d];
@@ -253,7 +263,6 @@ const FENIX_STAGES = [
 const FLAME_DIM_DAYS = 2, FLAME_EMBER_DAYS = 7;
 const STREAK_MILESTONES = [3, 7, 14, 30, 60, 100];
 
-function isLived(day){ return !!(day && (day.am || day.pm || day.rec)); }
 
 export function fenixState(logs, today){
   const lived = Object.keys(logs).filter(d => d <= today && isLived(logs[d])).sort();

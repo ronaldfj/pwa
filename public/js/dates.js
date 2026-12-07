@@ -3,7 +3,6 @@
 
 export const MONTHS_SHORT = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 export const WEEKDAY_NAMES = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'];   // índice = Date.getDay()
-export const WEEKDAY_FULL_NAMES = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 export const WEEKDAY_LETTERS = ['D', 'L', 'M', 'X', 'J', 'V', 'S'];
 export const WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];   // la semana se muestra de lunes a domingo
 
