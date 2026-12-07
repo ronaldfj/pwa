@@ -6,7 +6,7 @@
 
 import { AFFIRMATIONS, MAX_HORIZON_YEARS, SUGGESTED_ACTIONS } from './content.js';
 
-export const SCHEMA_VERSION = 2;
+export const SCHEMA_VERSION = 3;
 
 // Metas con las que nació la app: v1 les recupera el horizonte por nombre.
 const SEED_GOAL_HORIZONS = {
@@ -47,7 +47,10 @@ const MIGRATIONS = {
   // v1 → v2: metas cerradas (`lograda` / `soltada`). Una meta cerrada nunca es la ⭐.
   2(profile){
     (profile.goals || []).forEach(g => { if(g.lograda || g.soltada) g.principal = false; });
-  }
+  },
+  // v2 → v3: las acciones son un menú sin tope y cada día guarda su elección
+  // (`sel` en el día, hasta 5). El perfil no cambia.
+  3(){}
 };
 
 /** Lleva el perfil a SCHEMA_VERSION. Devuelve true si cambió algo y hay que guardar. */

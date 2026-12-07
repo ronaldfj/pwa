@@ -9,6 +9,7 @@ import { localBackups } from '../local-backups.js';
 import { downloadJSON, downloadBackup, validateBackup, mergeBackup, applyMerge, MAX_BACKUP_BYTES } from '../backup.js';
 import { SCHEMA_VERSION } from '../migrations.js';
 import { formatMoment } from '../dates.js';
+import { isLived } from '../engine.js';
 
 export function renderYourData(){
   backButton(() => go('ajustes'));
@@ -21,7 +22,7 @@ export function renderYourData(){
 
 function renderDownload(){
   append('<div class="card"><div class="secthead">Respaldo</div>' +
-    '<div class="sub" style="margin:0;">Descarga un archivo con tus metas, acciones, logros y tus ' + Object.keys(state.logs).length + ' días registrados. Guárdalo en Archivos, iCloud o tu correo.</div>' +
+    '<div class="sub" style="margin:0;">Descarga un archivo con tus metas, acciones, logros y tus ' + Object.values(state.logs).filter(isLived).length + ' días registrados. Guárdalo en Archivos, iCloud o tu correo.</div>' +
     '<button class="btn primary" id="ex">Descargar mi respaldo</button></div>')
     .querySelector('#ex').onclick = async () => { if(await downloadBackup()) toast('Respaldo listo.'); };
 }
@@ -58,7 +59,6 @@ function mergeSummaryHTML(report, discarded){
   const rows = [
     ['Metas nuevas', report.metas], ['Acciones nuevas', report.acciones], ['Logros nuevos', report.logros], ['Días agregados', report.dias],
     ['Días que ya tenías (se conservan los tuyos)', report.diasConservados]];
-  if(report.accionesOmitidas) rows.push(['Acciones omitidas por el máximo de 5 por día', report.accionesOmitidas]);
   if(discarded) rows.push(['Días ilegibles que se ignoran', discarded]);
   return rows.map(([label, n]) => '<div style="display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px solid var(--line);"><span>' + label + '</span><b style="font-variant-numeric:tabular-nums;">' + n + '</b></div>').join('');
 }

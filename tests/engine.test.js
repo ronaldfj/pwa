@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {
   streak, record, winStats, diagnose, isGovernorAtRisk, nightDay, nextStep, weekProgress,
   areaBalance, neglectedArea, fenixState, isMilestone, frequencyText, isScheduled,
-  actionsPerWeekday, overloadedWeekday, isWeekFull
+  actionsOn, isLived, firstLogDay
 } from '../public/js/engine.js';
 import { addDays, daysBetween, todayKey } from '../public/js/dates.js';
 import { affirmationPool, affirmationOfDay } from '../public/js/affirmations.js';
@@ -83,17 +83,32 @@ test('acciones semanales: solo cuentan los días que les tocan', () => {
   assert.deepEqual(weekProgress(logs, [weekly], TODAY), { done: 1, total: 1 });
 });
 
-test('máximo 5 acciones por día, sin tope total (regla 5)', () => {
-  const daily = n => Array.from({ length: n }, (_, i) => ({ id: 'd' + i }));
-  assert.equal(overloadedWeekday(daily(5)), null);
-  assert.equal(isWeekFull(daily(5)), true);
-  // 5 diarias + 1 de miércoles: el miércoles se pasa.
-  assert.deepEqual(overloadedWeekday([...daily(5), { id: 'x', days: [3] }]), { weekday: 3, count: 6 });
-  // 8 acciones repartidas: ningún día pasa de 5.
-  const spread = [...daily(3), { id: 'a', days: [1, 3, 5] }, { id: 'b', days: [1, 3, 5] }, { id: 'c', days: [2, 4] }, { id: 'e', days: [2, 4] }, { id: 'f', days: [0, 6] }];
-  assert.deepEqual(actionsPerWeekday(spread), [4, 5, 5, 5, 5, 5, 4]);
-  assert.equal(overloadedWeekday(spread), null);
-  assert.equal(isWeekFull(spread), false);
+test('acciones del día: hasta 5 del menú; la elección se repite hasta cambiarla (regla 5)', () => {
+  const menu = ['a', 'b', 'c', 'd', 'e', 'f', 'g'].map(id => ({ id }));
+  const ids = list => list.map(a => a.id).join('');
+  assert.equal(ids(actionsOn(menu, TODAY)), 'abcde');   // nunca eligió: las primeras 5
+  const logs = { [addDays(TODAY, -2)]: { sel: ['f', 'g'] } };
+  assert.equal(ids(actionsOn(menu, TODAY, logs)), 'fg');   // se repite la última elección
+  assert.equal(ids(actionsOn(menu, addDays(TODAY, -3), logs)), 'abcde');   // no afecta días anteriores
+  logs[TODAY] = { sel: ['a', 'zz'] };   // acción borrada: se ignora
+  assert.equal(ids(actionsOn(menu, TODAY, logs)), 'a');
+  const mondayOnly = [{ id: 'm', days: [1] }, { id: 'x' }];
+  const chosenMonday = { [TODAY]: { sel: ['m'] } };
+  assert.equal(ids(actionsOn(mondayOnly, addDays(TODAY, 1), chosenMonday)), 'x');   // la repetida no está disponible
+});
+
+test('un día con solo la elección de acciones no es un registro', () => {
+  const logs = nights(3, addDays(TODAY, -1));
+  logs[TODAY] = { sel: ['a'] };
+  assert.equal(streak(logs, TODAY), 3);
+  assert.equal(isLived(logs[TODAY]), false);
+  assert.equal(firstLogDay({ [addDays(TODAY, -9)]: { sel: ['a'] }, [TODAY]: night() }), TODAY);
+});
+
+test('avance de la semana: cuenta contra las acciones elegidas', () => {
+  const menu = [{ id: 'a', goalId: 'g' }, { id: 'b', goalId: 'g' }, { id: 'c' }];
+  const logs = { [TODAY]: { sel: ['a', 'c'], ...night(7, 7, 1, ['a', 'c']) } };
+  assert.deepEqual(weekProgress(logs, menu, TODAY, a => a.goalId === 'g'), { done: 1, total: 1 });
 });
 
 test('balance: el área sin atención se nombra; la recuperación no es descuido', () => {

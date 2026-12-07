@@ -93,7 +93,7 @@ function suggestionButton(s){
   button.onclick = () => {
     const i = view.chosen.indexOf(s.name);
     if(i >= 0) view.chosen.splice(i, 1);
-    else if(view.chosen.length >= MAX_ACTIONS_PER_DAY){ toast('Máximo 5 por día. Suelta una primero.'); return; }   // las sugeridas son diarias
+    else if(view.chosen.length >= MAX_ACTIONS_PER_DAY){ toast('Máximo 5 por día. Después puedes sumar más a tu menú.'); return; }
     else view.chosen.push(s.name);
     render();
   };

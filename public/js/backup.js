@@ -1,11 +1,11 @@
 /* Respaldo: descargar, validar e importar (fusionando).
    Importar nunca borra ni cambia lo existente: solo agrega lo que falta,
-   respetando el máximo de 5 acciones por día y una sola meta ⭐. */
+   respetando una sola meta ⭐. */
 
 import { state, BACKUP_FORMAT, buildExport, saveLocalCopy, whenSaved } from './store.js';
 import { cloud } from './firebase.js';
 import { AREAS, MAX_HORIZON_YEARS } from './content.js';
-import { overloadedWeekday } from './engine.js';
+import { isLived, MAX_ACTIONS_PER_DAY } from './engine.js';
 import { SCHEMA_VERSION } from './migrations.js';
 import { todayKey } from './dates.js';
 import { isStandalone } from './device.js';
@@ -74,6 +74,8 @@ function validAction(a){
 function validDay(log){
   const day = {};
   if(log.rec === true) day.rec = true;
+  const sel = texts(log.sel).map(id => id.slice(0, MAX_ID)).slice(0, MAX_ACTIONS_PER_DAY);
+  if(sel.length) day.sel = sel;
   if(log.am && typeof log.am === 'object') day.am = { roca: typeof log.am.roca === 'string' ? log.am.roca : null };
   if(log.pm && typeof log.pm === 'object' && !day.rec){
     const pm = log.pm;
@@ -81,7 +83,7 @@ function validDay(log){
     day.pm = { done: texts(pm.done), pct: (typeof pm.pct === 'number' && pm.pct >= 0 && pm.pct <= 1) ? pm.pct : null,
       grat: texts(pm.grat).slice(0, 3), paz: pm.paz, ener: pm.ener };
   }
-  return (day.rec || day.am || day.pm) ? day : null;
+  return (day.rec || day.am || day.pm || day.sel) ? day : null;
 }
 
 const withIdAndName = x => x && typeof x.id === 'string' && typeof x.name === 'string';
@@ -130,7 +132,7 @@ export function validateBackup(data){
  * Devuelve {profile, newDays, report} para mostrar la vista previa.
  */
 export function mergeBackup(backup){
-  const report = { metas: 0, acciones: 0, accionesOmitidas: 0, logros: 0, dias: 0, diasConservados: 0 };
+  const report = { metas: 0, acciones: 0, logros: 0, dias: 0, diasConservados: 0 };
   const goals = (state.goals || []).slice(), goalIds = new Set(goals.map(g => g.id));
   let hasMain = goals.some(g => g.principal);
   backup.profile.goals.forEach(g => {
@@ -143,7 +145,6 @@ export function mergeBackup(backup){
   backup.profile.actions.forEach(a => {
     if(actionIds.has(a.id)) return;
     const action = Object.assign({}, a);
-    if(overloadedWeekday([...actions, action])){ report.accionesOmitidas++; return; }   // regla 5: máximo 5 por día
     if(action.goalId && !goalIds.has(action.goalId)) action.goalId = null;
     actions.push(action); actionIds.add(action.id); report.acciones++;
   });
@@ -155,7 +156,7 @@ export function mergeBackup(backup){
   Object.keys(backup.profile.subs).forEach(d => { subs[d] = Math.max(subs[d] || 0, backup.profile.subs[d]); });
   const newDays = {};
   Object.keys(backup.days).forEach(d => {
-    if(state.logs[d]) report.diasConservados++;
+    if(isLived(state.logs[d])) report.diasConservados++;   // un día con solo la elección de acciones cede
     else { newDays[d] = backup.days[d]; report.dias++; }
   });
   return { profile: { goals, actions, logros, affirmations, subs }, newDays, report };

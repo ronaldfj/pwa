@@ -1,33 +1,27 @@
-/* Mis acciones: cada una diaria o de algunos días, ligada a una meta o como
-   hábito de vida. Regla 5: ningún día puede tener más de 5 acciones; el
-   total no tiene tope, así se pueden repartir en la semana. */
+/* Mis acciones: el menú del que cada día se eligen hasta 5 (regla 5; se
+   eligen desde Hoy). El menú no tiene tope. Cada acción es diaria o de algunos
+   días, y sirve a una meta o es un hábito de vida. */
 
 import { append, div, esc, toast, areaTag, areaOptions, backButton } from '../ui/dom.js';
 import { go, view, render } from '../ui/router.js';
 import { state, save } from '../store.js';
 import { activeGoals, goalById, goalByName } from '../goals.js';
 import { AREAS, SUGGESTED_ACTIONS } from '../content.js';
-import { WEEK_ORDER, WEEKDAY_LETTERS, WEEKDAY_NAMES, WEEKDAY_FULL_NAMES } from '../dates.js';
-import { frequencyText, overloadedWeekday, isWeekFull } from '../engine.js';
+import { WEEK_ORDER, WEEKDAY_LETTERS, WEEKDAY_NAMES } from '../dates.js';
+import { frequencyText, MAX_ACTIONS_PER_DAY } from '../engine.js';
 
-/** Si con estas acciones algún día pasa del máximo, avisa cuál y devuelve false. */
-function fitsEveryDay(actions){
-  const over = overloadedWeekday(actions);
-  if(!over) return true;
-  toast('El ' + WEEKDAY_FULL_NAMES[over.weekday] + ' te tocarían ' + over.count + ' acciones. Máximo 5 por día: quita ese día o suelta otra.');
-  return false;
+/** Al pasar de 5 en el menú, avisa dónde se eligen las de cada día. */
+function addToMenu(action){
+  state.actions.push(action);
+  if(state.actions.length === MAX_ACTIONS_PER_DAY + 1) toast('Agregada a tu menú. Las de cada día (hasta 5) las eliges desde Hoy.');
 }
 
 export function renderActions(){
   backButton(() => go('ajustes'));
   const list = append('<div class="card"><div class="q">Mis acciones</div>' +
-    '<div class="sub">Recomendado: 3 por día · máximo: 5 por día. El método pide profundidad, no volumen. Idealmente al menos una apunta a tu meta principal ⭐. Cada acción puede ser diaria, semanal o de algunos días: solo cuenta los días que le tocan.</div><div id="cur"></div></div>').querySelector('#cur');
+    '<div class="sub">Este es tu menú: cada día eliges desde Hoy hasta 5 (recomendado 3). El método pide profundidad, no volumen. Idealmente al menos una apunta a tu meta principal ⭐. Cada acción puede ser diaria, semanal o de algunos días: solo se ofrece los días que le tocan.</div><div id="cur"></div></div>').querySelector('#cur');
   state.actions.forEach(a => list.appendChild(view.edit === a.id ? actionEditor(a) : actionRow(a)));
 
-  if(isWeekFull(state.actions)){
-    append('<div class="card" style="color:var(--warn); font-size:13px;">Todos tus días ya tienen 5 acciones. Para agregar otra, suelta una o quítale días a alguna.</div>');
-    return;
-  }
   renderAddAction();
   renderSuggestions();
 }
@@ -61,8 +55,6 @@ function actionEditor(action){
   form.querySelector('#ok').onclick = async () => {
     const data = readActionForm(form);
     if(!data) return;
-    const updated = state.actions.map(a => a.id === action.id ? applyActionData({ ...a }, data) : a);
-    if(!fitsEveryDay(updated)) return;
     applyActionData(action, data);
     view.edit = null;
     await save();
@@ -79,9 +71,7 @@ function renderAddAction(){
   card.querySelector('#ok').onclick = async () => {
     const data = readActionForm(card);
     if(!data) return;
-    const added = applyActionData({ id: 'a' + Date.now() }, data);
-    if(!fitsEveryDay([...state.actions, added])) return;
-    state.actions.push(added);
+    addToMenu(applyActionData({ id: 'a' + Date.now() }, data));
     await save();
     render();
   };
@@ -97,9 +87,7 @@ function renderSuggestions(){
     button.innerHTML = '<span class="cb" style="border-style:dashed; color:var(--muted);">+</span><span class="aname">' + esc(s.name) + '</span>' + areaTag(AREAS[s.area]);
     button.onclick = async () => {
       const goal = s.goal ? goalByName(s.goal) : null;
-      const added = { id: 'a' + Date.now(), name: s.name, area: s.area, goalId: goal ? goal.id : null };   // diaria
-      if(!fitsEveryDay([...state.actions, added])) return;
-      state.actions.push(added);
+      addToMenu({ id: 'a' + Date.now(), name: s.name, area: s.area, goalId: goal ? goal.id : null });
       await save();
       render();
     };

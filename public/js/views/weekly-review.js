@@ -50,7 +50,7 @@ function renderAreaBalance(today){
     '<div id="bl"></div></div>').querySelector('#bl');
   AREA_KEYS.forEach(k => {
     const area = AREAS[k], areaActions = state.actions.filter(a => a.area === k);
-    const progress = weekProgress(state.logs, areaActions, today);
+    const progress = weekProgress(state.logs, state.actions, today, a => a.area === k);
     const value = !areaActions.length ? 'sin acción' : (progress.total ? percent(progress) + '%' : '—');
     list.appendChild(div('<div style="margin-top:9px;"><div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px;">' +
       '<span style="color:' + (areaActions.length ? area.color : 'var(--muted)') + '; font-weight:600;">' + area.nom + '</span><span style="color:var(--muted);">' + value + '</span></div>' +
@@ -72,7 +72,7 @@ function renderGoalProgress(today){
   goalIds.forEach(id => {
     const goal = goalById(id);
     if(!goal) return;
-    const progress = weekProgress(state.logs, withGoal.filter(a => a.goalId === id), today);
+    const progress = weekProgress(state.logs, state.actions, today, a => a.goalId === id);
     list.appendChild(div('<div style="margin-top:9px;"><div style="display:flex; justify-content:space-between; font-size:12px; margin-bottom:4px; gap:8px;">' +
       '<span style="line-height:1.4;">' + (goal.principal ? '⭐ ' : '') + esc(goal.name) + '</span>' +
       '<span style="color:var(--muted); flex-shrink:0;">' + progress.done + ' de ' + progress.total + '</span></div>' +
